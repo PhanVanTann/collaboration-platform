@@ -1,0 +1,705 @@
+<title>Bảng Ghép Đội</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter", Georgia, "Times New Roman", serif;
+    color:var(--ink);
+    min-height:100vh;
+    /* hoạ tiết nền: giấy kẻ ô + chấm điểm nhịp */
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One", "Segoe UI", system-ui, sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Thin utility strip ---------- */
+  .util-bar{
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    padding:9px 28px;
+    background:var(--panel-lo);
+    color:var(--panel-hi);
+    font-family:"JetBrains Mono", monospace;font-size:11px;letter-spacing:0.04em;
+  }
+  .util-bar a{text-decoration:none;color:var(--panel-hi);opacity:0.9;}
+  .util-bar a:hover{opacity:1;text-decoration:underline;}
+  .util-links{display:flex;gap:16px;}
+
+  /* ---------- Masthead ---------- */
+  .masthead{text-align:center;padding:30px 24px 18px;}
+  .masthead .wordmark{
+    font-size:clamp(28px,5vw,46px);
+    color:var(--ink);
+    text-shadow:
+      1px 1px 0 var(--accent-lo),
+      2px 2px 0 var(--accent-lo),
+      3px 3px 0 var(--accent-lo),
+      4px 4px 0 var(--accent-lo),
+      5px 5px 8px rgba(74,54,32,0.3);
+    margin:0;
+  }
+  .masthead .tagline{
+    font-size:13px;font-style:italic;color:var(--ink-dim);margin:14px 0 0;
+  }
+  .masthead-rule{border:none;border-top:3px solid var(--panel-lo);border-bottom:1px solid var(--panel-lo);height:4px;margin:0;}
+
+  /* ---------- Category nav (cartridge tabs) ---------- */
+  .cat-nav-row{
+    display:flex;justify-content:center;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .cat-nav-row::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  nav.cat-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono", monospace;
+    font-size:11px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+    padding:9px 13px 11px;
+    text-decoration:none;
+    color:var(--ink-dim);
+    background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+    transform:translateY(7px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(13px);z-index:2;
+  }
+
+  /* ---------- Party band ---------- */
+  .party-band{
+    position:relative;overflow:hidden;
+    margin-top:30px;
+    padding:30px 26px 22px;
+    display:flex;
+    align-items:center;
+    gap:28px;
+    flex-wrap:wrap;
+  }
+  .party-band::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:9px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--accent-lo) 0 7px, var(--accent) 7px 14px);
+    border-bottom:2px solid var(--accent-lo);
+  }
+  .party-copy{flex:1 1 260px;min-width:240px;}
+  .party-title{font-size:20px;font-weight:800;margin:0 0 10px;line-height:1.3;text-wrap:balance;}
+  .party-dek{font-size:13.5px;line-height:1.6;color:var(--ink-dim);margin:0;max-width:44ch;}
+  .party-svg{flex:1 1 380px;width:100%;max-width:440px;height:auto;}
+
+  .bubble-text{
+    font-family:"JetBrains Mono", monospace;font-size:11px;font-weight:600;
+    fill:var(--ink);
+  }
+  .banner-text{
+    font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;font-size:13px;
+    fill:var(--accent-ink);
+  }
+  .spark{fill:var(--accent-lo);}
+
+  /* static fallback: everything visible/idle, no motion */
+  .bubble, .party-banner, .sparkles{opacity:0;}
+
+  @media (prefers-reduced-motion: no-preference){
+    /* --- walk toward each other --- */
+    .cw1{animation:walkRight 11s ease-in-out infinite;}
+    .cw3{animation:walkLeft 11s ease-in-out infinite;}
+    @keyframes walkRight{
+      0%, 12%{transform:translateX(0);}
+      30%, 88%{transform:translateX(52px);}
+      100%{transform:translateX(0);}
+    }
+    @keyframes walkLeft{
+      0%, 12%{transform:translateX(0);}
+      30%, 88%{transform:translateX(-52px);}
+      100%{transform:translateX(0);}
+    }
+
+    /* --- body bob: steps while walking, hop at the high-five --- */
+    .char-bob{transform-box:fill-box;transform-origin:bottom center;}
+    .cb1{animation:stepHop 11s ease-in-out infinite;}
+    .cb2{animation:stepHopCenter 11s ease-in-out infinite;}
+    .cb3{animation:stepHop 11s ease-in-out infinite .2s;}
+    @keyframes stepHop{
+      0%, 11%{transform:translateY(0);}
+      15%{transform:translateY(-3px);}
+      19%{transform:translateY(0);}
+      23%{transform:translateY(-3px);}
+      27%, 52%{transform:translateY(0);}
+      57%{transform:translateY(-12px);}
+      62%{transform:translateY(0);}
+      66%{transform:translateY(-5px);}
+      70%, 100%{transform:translateY(0);}
+    }
+    @keyframes stepHopCenter{
+      0%, 52%{transform:translateY(0);}
+      57%{transform:translateY(-12px);}
+      62%{transform:translateY(0);}
+      66%{transform:translateY(-5px);}
+      70%, 100%{transform:translateY(0);}
+    }
+
+    /* shadow squashes under the hop */
+    .shadow{transform-box:fill-box;transform-origin:center;}
+    .sh1, .sh3{animation:shadowPulse 11s ease-in-out infinite;}
+    .sh2{animation:shadowPulse 11s ease-in-out infinite;}
+    @keyframes shadowPulse{
+      0%, 52%{transform:scale(1);opacity:0.35;}
+      57%{transform:scale(0.7);opacity:0.2;}
+      62%, 100%{transform:scale(1);opacity:0.35;}
+    }
+
+    /* --- arms raise for the high-five --- */
+    .arm{transform-box:fill-box;transform-origin:top center;}
+    .arm-r1{animation:raiseRight 11s ease-in-out infinite;}
+    .arm-l2{animation:raiseLeft 11s ease-in-out infinite;}
+    .arm-r2{animation:raiseRight 11s ease-in-out infinite;}
+    .arm-l3{animation:raiseLeft 11s ease-in-out infinite;}
+    @keyframes raiseRight{
+      0%, 48%{transform:rotate(0deg);}
+      56%, 80%{transform:rotate(-132deg);}
+      88%, 100%{transform:rotate(0deg);}
+    }
+    @keyframes raiseLeft{
+      0%, 48%{transform:rotate(0deg);}
+      56%, 80%{transform:rotate(132deg);}
+      88%, 100%{transform:rotate(0deg);}
+    }
+
+    /* --- speech bubbles, one after another --- */
+    .bubble{transform-box:fill-box;transform-origin:bottom center;}
+    .b1{animation:bubblePop 11s ease-in-out infinite;}
+    .b2{animation:bubblePop 11s ease-in-out infinite;animation-delay:.6s;}
+    .b3{animation:bubblePop 11s ease-in-out infinite;animation-delay:1.2s;}
+    @keyframes bubblePop{
+      0%, 30%{opacity:0;transform:translateY(6px) scale(0.9);}
+      34%{opacity:1;transform:translateY(0) scale(1);}
+      46%{opacity:1;transform:translateY(0) scale(1);}
+      50%, 100%{opacity:0;transform:translateY(-4px) scale(0.95);}
+    }
+
+    /* --- celebration --- */
+    .party-banner{transform-box:fill-box;transform-origin:center;animation:bannerPop 11s ease-in-out infinite;}
+    @keyframes bannerPop{
+      0%, 55%{opacity:0;transform:translateY(8px) scale(0.8);}
+      60%{opacity:1;transform:translateY(0) scale(1.08);}
+      64%, 80%{opacity:1;transform:translateY(0) scale(1);}
+      86%, 100%{opacity:0;transform:translateY(-6px) scale(0.9);}
+    }
+    .sparkles{animation:sparkleShow 11s ease-in-out infinite;}
+    @keyframes sparkleShow{
+      0%, 55%{opacity:0;}
+      58%, 74%{opacity:1;}
+      80%, 100%{opacity:0;}
+    }
+    .spark{transform-box:fill-box;transform-origin:center;}
+    .s1{animation:sparkFly 11s ease-in-out infinite;}
+    .s2{animation:sparkFly 11s ease-in-out infinite .1s;}
+    .s3{animation:sparkFly 11s ease-in-out infinite .2s;}
+    .s4{animation:sparkFly 11s ease-in-out infinite .3s;}
+    .s5{animation:sparkFly 11s ease-in-out infinite .15s;}
+    @keyframes sparkFly{
+      0%, 55%{transform:translateY(6px) rotate(0deg) scale(0.6);}
+      62%{transform:translateY(-6px) rotate(45deg) scale(1);}
+      74%{transform:translateY(-14px) rotate(90deg) scale(0.7);}
+      80%, 100%{transform:translateY(-14px) rotate(90deg) scale(0.5);}
+    }
+  }
+
+  @media (max-width:640px){
+    .party-svg{flex:1 1 100%;max-width:100%;}
+  }
+
+  /* ---------- News layout ---------- */
+  .news-layout{display:flex;gap:28px;padding:36px 0 56px;align-items:flex-start;}
+  .main-col{flex:1;min-width:0;}
+  .side-col{width:300px;flex:0 0 300px;display:flex;flex-direction:column;gap:20px;}
+
+  .eyebrow{
+    font-family:"JetBrains Mono", monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-lo);
+    margin:0 0 8px;display:inline-block;
+  }
+  .byline{font-family:"JetBrains Mono", monospace;font-size:11px;color:var(--ink-dim);}
+
+  /* Lead story */
+  .lead{padding:22px;display:flex;gap:24px;margin-bottom:28px;}
+  .lead-copy{flex:1;min-width:0;}
+  .lead-copy h2{font-size:clamp(19px,2.6vw,25px);line-height:1.3;margin:0 0 12px;font-weight:800;text-wrap:balance;}
+  .lead-copy p.dek{font-size:14.5px;line-height:1.6;color:var(--ink-dim);margin:0 0 12px;}
+  .lead-thumb-wrap{flex:0 0 240px;perspective:800px;}
+  .lead-thumb{
+    position:relative;overflow:hidden;padding:14px;
+    transform:rotate(1.4deg);transition:transform .15s ease-out;will-change:transform;
+  }
+  .lead-thumb::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at var(--mx,50%) var(--my,25%), rgba(255,255,255,0.45), transparent 55%);
+    mix-blend-mode:soft-light;opacity:0;transition:opacity .25s ease;pointer-events:none;
+  }
+  .lead-thumb:hover::after{opacity:1;}
+  @media (prefers-reduced-motion: reduce){ .lead-thumb{transition:none;} }
+  .type-badge{
+    font-family:"JetBrains Mono", monospace;font-size:10px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+    padding:3px 8px;color:var(--ink-dim);background:var(--panel-hi);border:1px solid var(--panel-lo);
+  }
+  .status-seal{
+    font-family:"JetBrains Mono", monospace;font-size:10px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+    padding:3px 8px;color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+  .status-seal.full{color:var(--ink-dim);background:var(--panel-hi);}
+  .lead-thumb .thumb-head{display:flex;justify-content:space-between;gap:6px;margin-bottom:8px;}
+  .lead-thumb h3{font-size:13.5px;margin:0 0 6px;line-height:1.3;}
+  .lead-thumb p{font-size:11.5px;color:var(--ink-dim);line-height:1.5;margin:0 0 8px;}
+  .role-chip{
+    font-family:"JetBrains Mono", monospace;font-size:10px;padding:2px 7px;
+    color:var(--ink);background:var(--panel-hi);border:1px solid var(--panel-lo);display:inline-block;
+  }
+  .read-more{
+    font-family:"JetBrains Mono", monospace;font-size:11px;font-weight:600;letter-spacing:0.04em;
+    text-transform:uppercase;text-decoration:none;color:var(--accent-lo);
+  }
+  .read-more:hover{text-decoration:underline;}
+
+  .rule{border:none;border-top:1px solid var(--panel-lo);margin:0 0 24px;}
+
+  /* Secondary stories grid */
+  .story-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;}
+  .story-card{padding:0 18px;}
+  .story-card:not(:first-child){border-left:1px dashed var(--panel-lo);}
+  .story-card h3{font-size:14.5px;line-height:1.35;margin:8px 0 8px;}
+  .story-card p{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin:0 0 8px;}
+
+  @media (max-width:760px){
+    .story-grid{grid-template-columns:1fr;gap:18px;}
+    .story-card{border-left:none !important;padding:0;border-top:1px dashed var(--panel-lo);padding-top:16px;}
+    .story-card:first-child{border-top:none;padding-top:0;}
+    .lead{flex-direction:column;}
+    .lead-thumb-wrap{flex:none;width:100%;}
+  }
+
+  /* Sidebar blocks */
+  .side-block{padding:16px 18px;position:relative;}
+  .side-block::before, .side-block::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .side-block::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .side-block::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .side-title{
+    font-family:"JetBrains Mono", monospace;font-size:11px;font-weight:600;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--ink);margin:0 0 12px;padding-bottom:8px;
+    border-bottom:2px solid var(--panel-lo);position:relative;
+  }
+  .side-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:34px;height:2px;
+    background:var(--accent-lo);
+  }
+  .latest-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;}
+  .latest-list li{
+    padding:9px 0;border-top:1px dashed var(--panel-lo);
+    display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+  }
+  .latest-list li:first-child{border-top:none;padding-top:0;}
+  .latest-text{font-size:12.5px;line-height:1.45;}
+  .latest-time{font-family:"JetBrains Mono", monospace;font-size:10px;color:var(--ink-dim);white-space:nowrap;}
+
+  .trend-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}
+  .trend-item{display:flex;gap:10px;align-items:flex-start;}
+  .trend-rank{font-family:"JetBrains Mono", monospace;font-size:20px;font-weight:600;color:var(--accent-lo);line-height:1;flex:0 0 auto;}
+  .trend-title{font-size:13px;line-height:1.35;margin:0 0 3px;}
+  .trend-meta{font-family:"JetBrains Mono", monospace;font-size:10.5px;color:var(--ink-dim);}
+
+  .featured-person{display:flex;align-items:center;gap:10px;}
+  .avatar{
+    width:36px;height:36px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono", monospace;font-size:14px;font-weight:600;color:#fff;
+    background:var(--av, var(--accent-lo));border:1px solid var(--panel-lo);
+  }
+  .featured-name{font-size:13.5px;font-weight:700;margin:0 0 3px;}
+  .featured-reason{font-size:11.5px;color:var(--ink-dim);}
+
+  footer{border-top:2px solid var(--panel-lo);padding:28px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;}
+  .footer-links{display:flex;gap:18px;flex-wrap:wrap;}
+  .footer-links a{font-family:"JetBrains Mono", monospace;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;text-decoration:none;color:var(--ink-dim);}
+  .footer-links a:hover{color:var(--ink);}
+
+  @media (max-width:900px){
+    .news-layout{flex-direction:column;}
+    .side-col{width:100%;flex:1 1 auto;}
+  }
+
+</style>
+
+<div class="app">
+  <div class="util-bar">
+    <span id="issueDate">—</span>
+    <div class="util-links">
+      <a href="#dang-nhap">Đăng nhập</a>
+      <a href="#dang-ky">Tham gia miễn phí</a>
+    </div>
+  </div>
+
+  <div class="masthead">
+    <h1 class="wordmark display">BẢNG GHÉP ĐỘI</h1>
+    <p class="tagline">Nhật báo săn đồng đội — tin tức nhiệm vụ, dự án và con người mỗi ngày</p>
+  </div>
+  <hr class="masthead-rule">
+
+  <div class="cat-nav-row">
+    <nav class="cat-nav">
+      <a class="tab active" href="#noi-bat">Nổi bật</a>
+      <a class="tab" href="#">Đồ án môn học</a>
+      <a class="tab" href="#">Hackathon</a>
+      <a class="tab" href="#">Dự án cá nhân</a>
+      <a class="tab" href="#">CLB &amp; Nghiên cứu</a>
+      <a class="tab" href="#">Hồ sơ nổi bật</a>
+    </nav>
+  </div>
+
+  <div class="wrap">
+    <div class="party-band bevel">
+      <div class="party-copy">
+        <p class="eyebrow">Tổ đội đang chờ</p>
+        <h2 class="party-title">Ba người đã sẵn sàng. Còn bạn?</h2>
+        <p class="party-dek">Mỗi ngày có thêm thành viên mới đăng ký tìm nhóm. Ghé bảng nhiệm vụ xem ai đang cần đúng kỹ năng của bạn.</p>
+      </div>
+
+      <svg class="party-svg" viewBox="0 0 360 190" role="img" aria-label="Hoạt cảnh ba nhân vật pixel tiến lại gần nhau, trao đổi và đập tay ăn mừng khi ghép đủ đội" shape-rendering="crispEdges">
+        <!-- banner -->
+        <g class="party-banner">
+          <rect x="128" y="6" width="104" height="26" fill="var(--accent)" stroke="var(--accent-lo)" stroke-width="3"/>
+          <text x="180" y="24" text-anchor="middle" class="banner-text">ĐỦ ĐỘI!</text>
+        </g>
+
+        <!-- sparkles -->
+        <g class="sparkles">
+          <rect class="spark s1" x="108" y="54" width="6" height="6"/>
+          <rect class="spark s2" x="246" y="48" width="5" height="5"/>
+          <rect class="spark s3" x="172" y="38" width="6" height="6"/>
+          <rect class="spark s4" x="134" y="40" width="4" height="4"/>
+          <rect class="spark s5" x="220" y="60" width="4" height="4"/>
+        </g>
+
+        <!-- speech bubbles -->
+        <g class="bubble b1">
+          <rect x="6" y="40" width="112" height="26" fill="var(--panel-hi)" stroke="var(--panel-lo)" stroke-width="2"/>
+          <rect x="40" y="66" width="8" height="6" fill="var(--panel-hi)"/>
+          <rect x="40" y="70" width="4" height="4" fill="var(--panel-hi)"/>
+          <text x="62" y="58" text-anchor="middle" class="bubble-text">Thiếu 1 designer!</text>
+        </g>
+        <g class="bubble b2">
+          <rect x="128" y="36" width="72" height="26" fill="var(--panel-hi)" stroke="var(--panel-lo)" stroke-width="2"/>
+          <rect x="158" y="62" width="8" height="6" fill="var(--panel-hi)"/>
+          <text x="164" y="54" text-anchor="middle" class="bubble-text">Có tôi!</text>
+        </g>
+        <g class="bubble b3">
+          <rect x="246" y="44" width="106" height="26" fill="var(--panel-hi)" stroke="var(--panel-lo)" stroke-width="2"/>
+          <rect x="300" y="70" width="8" height="6" fill="var(--panel-hi)"/>
+          <text x="299" y="62" text-anchor="middle" class="bubble-text">Tôi lo phần data</text>
+        </g>
+
+        <!-- ground -->
+        <rect x="0" y="170" width="360" height="4" fill="var(--panel-lo)"/>
+        <rect x="0" y="174" width="360" height="2" fill="var(--panel-lo)" opacity="0.4"/>
+
+        <!-- ===== Character 1: coder ===== -->
+        <g class="char-walk cw1">
+          <ellipse class="shadow sh1" cx="46" cy="170" rx="22" ry="4" fill="var(--panel-lo)" opacity="0.35"/>
+          <g class="char-bob cb1">
+            <!-- legs -->
+            <rect x="34" y="144" width="10" height="18" fill="#5A4A33"/>
+            <rect x="48" y="144" width="10" height="18" fill="#4A3C28"/>
+            <rect x="32" y="160" width="14" height="6" fill="#2E2416"/>
+            <rect x="46" y="160" width="14" height="6" fill="#2E2416"/>
+            <!-- body -->
+            <rect x="28" y="110" width="36" height="34" fill="#4C7A3B"/>
+            <rect x="56" y="110" width="8" height="34" fill="#3E6531"/>
+            <rect x="28" y="110" width="36" height="5" fill="#5F9149"/>
+            <rect x="28" y="138" width="36" height="5" fill="#2E4A24"/>
+            <rect x="40" y="106" width="12" height="5" fill="#EFD3AE"/>
+            <!-- head -->
+            <rect x="30" y="76" width="32" height="30" fill="#EFD3AE"/>
+            <rect x="26" y="68" width="40" height="12" fill="#3A2A18"/>
+            <rect x="26" y="76" width="4" height="14" fill="#3A2A18"/>
+            <rect x="62" y="76" width="4" height="14" fill="#3A2A18"/>
+            <rect x="32" y="70" width="10" height="4" fill="#55402A"/>
+            <!-- headphones -->
+            <rect x="26" y="64" width="40" height="4" fill="#2E2416"/>
+            <rect x="22" y="78" width="6" height="12" fill="#2E2416"/>
+            <rect x="64" y="78" width="6" height="12" fill="#2E2416"/>
+            <!-- face -->
+            <rect x="37" y="87" width="5" height="6" fill="#3A2A18"/>
+            <rect x="50" y="87" width="5" height="6" fill="#3A2A18"/>
+            <rect x="38" y="88" width="2" height="2" fill="#FDF8E8"/>
+            <rect x="51" y="88" width="2" height="2" fill="#FDF8E8"/>
+            <rect x="32" y="96" width="5" height="3" fill="#E0A080" opacity="0.7"/>
+            <rect x="55" y="96" width="5" height="3" fill="#E0A080" opacity="0.7"/>
+            <rect x="43" y="97" width="6" height="3" fill="#A8603F"/>
+            <!-- arms -->
+            <g class="arm arm-l">
+              <rect x="20" y="114" width="8" height="22" fill="#4C7A3B"/>
+              <rect x="20" y="134" width="8" height="8" fill="#EFD3AE"/>
+            </g>
+            <g class="arm arm-r arm-r1">
+              <rect x="64" y="114" width="8" height="22" fill="#4C7A3B"/>
+              <rect x="64" y="134" width="8" height="8" fill="#EFD3AE"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- ===== Character 2: designer (center) ===== -->
+        <g class="char-walk cw2">
+          <ellipse class="shadow sh2" cx="176" cy="170" rx="22" ry="4" fill="var(--panel-lo)" opacity="0.35"/>
+          <g class="char-bob cb2">
+            <rect x="164" y="144" width="10" height="18" fill="#5A4A33"/>
+            <rect x="178" y="144" width="10" height="18" fill="#4A3C28"/>
+            <rect x="162" y="160" width="14" height="6" fill="#2E2416"/>
+            <rect x="176" y="160" width="14" height="6" fill="#2E2416"/>
+            <rect x="158" y="110" width="36" height="34" fill="#D98B45"/>
+            <rect x="186" y="110" width="8" height="34" fill="#B9793A"/>
+            <rect x="158" y="110" width="36" height="5" fill="#E8A764"/>
+            <rect x="158" y="138" width="36" height="5" fill="#8A5A2B"/>
+            <rect x="170" y="106" width="12" height="5" fill="#EFD3AE"/>
+            <rect x="160" y="76" width="32" height="30" fill="#EFD3AE"/>
+            <rect x="156" y="76" width="4" height="16" fill="#8A5A2B"/>
+            <rect x="192" y="76" width="4" height="16" fill="#8A5A2B"/>
+            <!-- beret -->
+            <rect x="154" y="64" width="44" height="10" fill="#8A5A2B"/>
+            <rect x="158" y="60" width="36" height="5" fill="#A5713B"/>
+            <rect x="190" y="56" width="6" height="5" fill="#A5713B"/>
+            <rect x="162" y="87" width="5" height="6" fill="#3A2A18"/>
+            <rect x="180" y="87" width="5" height="6" fill="#3A2A18"/>
+            <rect x="163" y="88" width="2" height="2" fill="#FDF8E8"/>
+            <rect x="181" y="88" width="2" height="2" fill="#FDF8E8"/>
+            <rect x="162" y="96" width="5" height="3" fill="#E0A080" opacity="0.7"/>
+            <rect x="185" y="96" width="5" height="3" fill="#E0A080" opacity="0.7"/>
+            <rect x="173" y="97" width="6" height="3" fill="#A8603F"/>
+            <g class="arm arm-l arm-l2">
+              <rect x="150" y="114" width="8" height="22" fill="#D98B45"/>
+              <rect x="150" y="134" width="8" height="8" fill="#EFD3AE"/>
+            </g>
+            <g class="arm arm-r arm-r2">
+              <rect x="194" y="114" width="8" height="22" fill="#D98B45"/>
+              <rect x="194" y="134" width="8" height="8" fill="#EFD3AE"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- ===== Character 3: researcher ===== -->
+        <g class="char-walk cw3">
+          <ellipse class="shadow sh3" cx="306" cy="170" rx="22" ry="4" fill="var(--panel-lo)" opacity="0.35"/>
+          <g class="char-bob cb3">
+            <rect x="294" y="144" width="10" height="18" fill="#5A4A33"/>
+            <rect x="308" y="144" width="10" height="18" fill="#4A3C28"/>
+            <rect x="292" y="160" width="14" height="6" fill="#2E2416"/>
+            <rect x="306" y="160" width="14" height="6" fill="#2E2416"/>
+            <rect x="288" y="110" width="36" height="34" fill="#5A6B8C"/>
+            <rect x="316" y="110" width="8" height="34" fill="#47566F"/>
+            <rect x="288" y="110" width="36" height="5" fill="#7084A6"/>
+            <rect x="288" y="138" width="36" height="5" fill="#3A465C"/>
+            <rect x="300" y="106" width="12" height="5" fill="#EFD3AE"/>
+            <rect x="290" y="76" width="32" height="30" fill="#EFD3AE"/>
+            <rect x="286" y="68" width="40" height="12" fill="#2E2416"/>
+            <rect x="286" y="76" width="4" height="12" fill="#2E2416"/>
+            <rect x="322" y="76" width="4" height="12" fill="#2E2416"/>
+            <rect x="292" y="70" width="10" height="4" fill="#46382A"/>
+            <!-- glasses -->
+            <rect x="292" y="84" width="14" height="11" fill="none" stroke="#3A2A18" stroke-width="2"/>
+            <rect x="308" y="84" width="14" height="11" fill="none" stroke="#3A2A18" stroke-width="2"/>
+            <rect x="306" y="88" width="2" height="2" fill="#3A2A18"/>
+            <rect x="296" y="87" width="5" height="5" fill="#3A2A18"/>
+            <rect x="312" y="87" width="5" height="5" fill="#3A2A18"/>
+            <rect x="297" y="88" width="2" height="2" fill="#FDF8E8"/>
+            <rect x="313" y="88" width="2" height="2" fill="#FDF8E8"/>
+            <rect x="303" y="99" width="6" height="3" fill="#A8603F"/>
+            <g class="arm arm-l arm-l3">
+              <rect x="280" y="114" width="8" height="22" fill="#5A6B8C"/>
+              <rect x="280" y="134" width="8" height="8" fill="#EFD3AE"/>
+            </g>
+            <g class="arm arm-r">
+              <rect x="324" y="114" width="8" height="22" fill="#5A6B8C"/>
+              <rect x="324" y="134" width="8" height="8" fill="#EFD3AE"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="news-layout">
+      <main class="main-col">
+
+        <article class="lead bevel" id="noi-bat">
+          <div class="lead-copy">
+            <span class="eyebrow">Khẩn cấp</span>
+            <h2>Hackathon AI for Education 2026 cần gấp Data Scientist và Mobile Developer</h2>
+            <p class="dek">Vòng chung kết khu vực diễn ra trong 48 giờ tới. Đội của Hải Yến vẫn còn thiếu 2 vị trí trước giờ G, đang ưu tiên người có thể bắt tay vào việc ngay.</p>
+            <p class="byline">Đăng bởi Hải Yến · còn 3 ngày để nộp hồ sơ</p>
+          </div>
+          <div class="lead-thumb-wrap">
+            <article class="lead-thumb bevel" id="leadThumb">
+              <div class="thumb-head">
+                <span class="type-badge">Hackathon</span>
+                <span class="status-seal">Đang tuyển</span>
+              </div>
+              <h3>Hackathon AI for Education 2026</h3>
+              <p>Xây trợ lý học tập AI trong 48 giờ cho vòng chung kết khu vực.</p>
+              <span class="role-chip">Data Scientist · 0/1</span>
+            </article>
+          </div>
+        </article>
+
+        <hr class="rule">
+
+        <div class="story-grid">
+          <article class="story-card">
+            <span class="eyebrow">Đồ án môn học</span>
+            <h3>Thư viện trường số hoá quy trình mượn sách bằng đồ án sinh viên</h3>
+            <p>Minh Anh đang xây hệ thống mượn/trả sách online cho thư viện khoa, còn thiếu 1 Frontend Developer trước deadline cuối kỳ.</p>
+            <p class="byline">Minh Anh · còn 15 ngày</p>
+          </article>
+          <article class="story-card">
+            <span class="eyebrow">CLB &amp; Nghiên cứu</span>
+            <h3>Nhóm nghiên cứu dự đoán GPA tuyển đủ người, bước vào giai đoạn phân tích</h3>
+            <p>Đề tài nghiên cứu khoa học cấp khoa của Thuỳ Dương đã đủ 2/2 vị trí ML Engineer và Data Analyst.</p>
+            <p class="byline">Thuỳ Dương · Đã đủ người</p>
+          </article>
+          <article class="story-card">
+            <span class="eyebrow">Đồ án môn học</span>
+            <h3>Đồ án đặt lịch khám bệnh trực tuyến tìm người kiểm thử gấp</h3>
+            <p>Đức Thịnh cần thêm 2 QA Tester trước đợt chấm điểm môn Kiểm thử phần mềm.</p>
+            <p class="byline">Đức Thịnh · còn 9 ngày</p>
+          </article>
+        </div>
+      </main>
+
+      <aside class="side-col">
+        <div class="side-block bevel">
+          <p class="side-title">Tin mới nhất</p>
+          <ul class="latest-list">
+            <li><span class="latest-text">Quốc Huy vừa đăng dự án mới</span><span class="latest-time hud">12p</span></li>
+            <li><span class="latest-text">Nhật Linh trả lời câu hỏi trong dự án GPA</span><span class="latest-time hud">40p</span></li>
+            <li><span class="latest-text">Anh Tuấn gia nhập nhóm đặt lịch khám bệnh</span><span class="latest-time hud">1g</span></li>
+            <li><span class="latest-text">Gia Bảo nhận đánh giá 5 sao từ nhóm thư viện</span><span class="latest-time hud">3g</span></li>
+            <li><span class="latest-text">Hải Yến mở thêm 1 vị trí Mobile Developer</span><span class="latest-time hud">5g</span></li>
+          </ul>
+        </div>
+
+        <div class="side-block bevel">
+          <p class="side-title">Được quan tâm nhiều</p>
+          <ul class="trend-list">
+            <li class="trend-item">
+              <span class="trend-rank hud">1</span>
+              <div><p class="trend-title">Hackathon AI for Education 2026</p><span class="trend-meta">14 yêu cầu tham gia</span></div>
+            </li>
+            <li class="trend-item">
+              <span class="trend-rank hud">2</span>
+              <div><p class="trend-title">Website quản lý thư viện trường</p><span class="trend-meta">9 yêu cầu tham gia</span></div>
+            </li>
+            <li class="trend-item">
+              <span class="trend-rank hud">3</span>
+              <div><p class="trend-title">App theo dõi chi tiêu sinh viên</p><span class="trend-meta">6 yêu cầu tham gia</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="side-block bevel">
+          <p class="side-title">Hồ sơ nổi bật hôm nay</p>
+          <div class="featured-person">
+            <span class="avatar" style="--av:#4C7A3B">G</span>
+            <div>
+              <p class="featured-name">Gia Bảo</p>
+              <span class="featured-reason">Vừa nhận đánh giá 5 sao thứ 10</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <footer>
+    <span class="footer-word display" style="font-size:13px;">BẢNG GHÉP ĐỘI</span>
+    <nav class="footer-links">
+      <a href="#noi-bat">Nổi bật</a>
+      <a href="#">Đồ án môn học</a>
+      <a href="#">Hackathon</a>
+      <a href="#dang-ky">Liên hệ</a>
+    </nav>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var dateEl = document.getElementById('issueDate');
+  if(dateEl){
+    var days = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+    var now = new Date();
+    var text = days[now.getDay()] + ', ' +
+      String(now.getDate()).padStart(2,'0') + '/' +
+      String(now.getMonth()+1).padStart(2,'0') + '/' +
+      now.getFullYear() + ' · Số 128';
+    dateEl.textContent = text;
+  }
+
+  var card = document.getElementById('leadThumb');
+  if(!card) return;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduceMotion) return;
+
+  var wrap = card.parentElement;
+  var idleTransform = 'rotate(1.4deg)';
+
+  wrap.addEventListener('mousemove', function(e){
+    var r = card.getBoundingClientRect();
+    var px = (e.clientX - r.left) / r.width;
+    var py = (e.clientY - r.top) / r.height;
+    var rotateY = (px - 0.5) * 16;
+    var rotateX = (0.5 - py) * 12;
+    card.style.transform = 'rotate(1.4deg) perspective(700px) rotateX('+rotateX+'deg) rotateY('+rotateY+'deg)';
+    card.style.setProperty('--mx', (px*100)+'%');
+    card.style.setProperty('--my', (py*100)+'%');
+  });
+  wrap.addEventListener('mouseleave', function(){
+    card.style.transform = idleTransform;
+  });
+})();
+
+</script>

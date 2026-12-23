@@ -1,0 +1,436 @@
+<title>Cổng Vào Bảng Ghép Đội</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --urgent:#AE4530;
+  }
+  *{box-sizing:border-box;}
+  /* chừa sẵn chỗ thanh cuộn để trang không giật ngang khi form cao thêm */
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+    display:flex;flex-direction:column;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+
+  /* ---------- Top strip ---------- */
+  .strip{
+    padding:14px 28px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  }
+  .strip::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:17px;color:var(--ink);white-space:nowrap;text-decoration:none;}
+  .strip-back{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-dim);text-decoration:none;
+  }
+  .strip-back:hover{color:var(--ink);}
+
+  /* ---------- Shell ---------- */
+  /* neo hai cột từ trên xuống: đổi tab chỉ làm thẻ biểu mẫu cao thêm,
+     cột giới thiệu bên trái đứng yên, không bị đẩy lên xuống */
+  .shell{
+    flex:1;display:flex;gap:40px;align-items:flex-start;justify-content:center;
+    max-width:1060px;margin:0 auto;padding:44px 28px 56px;flex-wrap:wrap;
+  }
+
+  /* ---------- Welcome side ---------- */
+  .welcome{flex:1 1 330px;min-width:290px;max-width:430px;}
+  .welcome h1{
+    font-size:clamp(22px,3.4vw,30px);line-height:1.3;margin:0 0 16px;
+    text-wrap:balance;
+    text-shadow:
+      1px 1px 0 var(--accent-lo),
+      2px 2px 0 var(--accent-lo),
+      3px 3px 0 var(--accent-lo),
+      4px 4px 7px rgba(74,54,32,0.28);
+  }
+  .welcome p{font-size:14px;line-height:1.7;color:var(--ink-dim);margin:0 0 22px;}
+  .perk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;}
+  .perk{display:flex;gap:11px;align-items:flex-start;font-size:13.5px;line-height:1.55;}
+  .perk-mark{
+    width:14px;height:14px;flex:0 0 auto;margin-top:3px;
+    background:var(--accent);border:2px solid var(--accent-lo);
+  }
+  .party-strip{margin-top:26px;width:100%;max-width:300px;height:auto;display:block;}
+  @media (prefers-reduced-motion: no-preference){
+    .pc{transform-box:fill-box;transform-origin:bottom center;}
+    .pc1{animation:bob 2.6s ease-in-out infinite;}
+    .pc2{animation:bob 2.6s ease-in-out infinite .45s;}
+    .pc3{animation:bob 2.6s ease-in-out infinite .9s;}
+  }
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+
+  /* ---------- Form card ---------- */
+  .form-wrap{flex:0 1 400px;min-width:300px;}
+  .mode-tabs{display:flex;gap:6px;align-items:flex-end;padding-left:8px;}
+  .mode-tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;
+    padding:9px 16px 13px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+    transform:translateY(4px);
+  }
+  .mode-tab[aria-selected="true"]{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);
+    transform:translateY(10px);z-index:2;
+  }
+  .form-card{padding:26px 24px 24px;position:relative;}
+  .form-card::before, .form-card::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .form-card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .form-card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+
+  .form-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 18px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);
+    position:relative;
+  }
+  .form-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;background:var(--accent-lo);
+  }
+
+  .oauth-btn{
+    width:100%;display:flex;align-items:center;justify-content:center;gap:10px;
+    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;
+    letter-spacing:0.03em;padding:12px 14px;cursor:pointer;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .oauth-btn:active{box-shadow:inset 1px 1px 0 var(--panel-lo), inset -1px -1px 0 var(--panel-hi);}
+  .oauth-btn svg{width:17px;height:17px;flex:0 0 auto;}
+
+  .divider{
+    display:flex;align-items:center;gap:12px;margin:18px 0;
+    font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--ink-dim);
+  }
+  .divider::before, .divider::after{content:"";flex:1;height:2px;background:var(--panel-lo);opacity:0.6;}
+
+  .field{margin-bottom:15px;}
+  .field label{
+    display:block;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:6px;
+  }
+  .field input{
+    width:100%;padding:11px 12px;font-family:"Bitter",Georgia,serif;font-size:14px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+  }
+  .field input::placeholder{color:var(--ink-dim);opacity:0.7;}
+  .field input:focus{outline:3px solid var(--accent-lo);outline-offset:1px;}
+  .field-hint{font-size:11.5px;color:var(--ink-dim);margin:6px 0 0;line-height:1.5;}
+
+  .pw-wrap{position:relative;}
+  .pw-toggle{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;cursor:pointer;
+    padding:5px 8px;color:var(--ink-dim);
+    background:var(--panel);border:1px solid var(--panel-lo);
+  }
+  .pw-toggle:hover{color:var(--ink);}
+
+  .row-between{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    flex-wrap:wrap;margin:4px 0 18px;
+  }
+  .check{display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;}
+  .check input{
+    width:16px;height:16px;margin:0;cursor:pointer;accent-color:var(--accent-lo);
+  }
+  .link-sm{
+    font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:0.03em;
+    color:var(--accent-lo);text-decoration:none;
+  }
+  .link-sm:hover{text-decoration:underline;}
+
+  .submit{
+    width:100%;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;
+    letter-spacing:0.07em;text-transform:uppercase;padding:13px 16px;cursor:pointer;
+    background:var(--accent);color:var(--accent-ink);
+    border:2px solid var(--accent-lo);
+    box-shadow:inset 2px 2px 0 var(--accent-hi), inset -2px -2px 0 var(--accent-lo);
+  }
+  .submit:active{box-shadow:inset 2px 2px 0 var(--accent-lo), inset -2px -2px 0 var(--accent-hi);}
+
+  .swap-note{
+    font-size:12.5px;color:var(--ink-dim);text-align:center;margin:16px 0 0;line-height:1.6;
+  }
+  .swap-note button{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    color:var(--accent-lo);background:none;border:none;padding:0;cursor:pointer;
+    text-decoration:underline;
+  }
+  .terms{font-size:11.5px;color:var(--ink-dim);line-height:1.6;margin:14px 0 0;}
+  .terms a{color:var(--accent-lo);}
+
+  [hidden]{display:none !important;}
+
+</style>
+
+<div class="app">
+  <div class="strip">
+    <a class="wordmark display" href="#">BẢNG GHÉP ĐỘI</a>
+    <a class="strip-back" href="#">‹ Về bảng nhiệm vụ</a>
+  </div>
+
+  <div class="shell">
+    <section class="welcome">
+      <h1 class="display" style="font-size:25px;">GIA NHẬP<br>CUỘC CHƠI</h1>
+      <p>Tạo hồ sơ miễn phí, đăng nhiệm vụ của riêng bạn hoặc tìm nhóm đang cần đúng kỹ năng mình có.</p>
+      <ul class="perk-list">
+        <li class="perk"><span class="perk-mark"></span><span>Duyệt toàn bộ nhiệm vụ đang tuyển, lọc theo kỹ năng và loại dự án</span></li>
+        <li class="perk"><span class="perk-mark"></span><span>Gửi yêu cầu tham gia kèm lời nhắn, chủ dự án duyệt là vào nhóm ngay</span></li>
+        <li class="perk"><span class="perk-mark"></span><span>Hỏi đáp công khai dưới mỗi dự án — học từ cách nhóm khác gỡ rối</span></li>
+        <li class="perk"><span class="perk-mark"></span><span>Tích luỹ đánh giá thật sau mỗi lần hợp tác</span></li>
+      </ul>
+
+      <svg class="party-strip" viewBox="0 0 240 110" role="img" aria-label="Ba nhân vật pixel đứng chờ ở cổng vào" shape-rendering="crispEdges">
+        <rect x="0" y="98" width="240" height="3" fill="var(--panel-lo)"/>
+        <g class="pc pc1">
+          <rect x="18" y="82" width="8" height="14" fill="#5A4A33"/>
+          <rect x="30" y="82" width="8" height="14" fill="#4A3C28"/>
+          <rect x="16" y="94" width="11" height="4" fill="#2E2416"/>
+          <rect x="29" y="94" width="11" height="4" fill="#2E2416"/>
+          <rect x="14" y="56" width="28" height="26" fill="#4C7A3B"/>
+          <rect x="36" y="56" width="6" height="26" fill="#3E6531"/>
+          <rect x="14" y="56" width="28" height="4" fill="#5F9149"/>
+          <rect x="7" y="59" width="7" height="17" fill="#4C7A3B"/>
+          <rect x="42" y="59" width="7" height="17" fill="#4C7A3B"/>
+          <rect x="7" y="74" width="7" height="6" fill="#EFD3AE"/>
+          <rect x="42" y="74" width="7" height="6" fill="#EFD3AE"/>
+          <rect x="16" y="32" width="24" height="23" fill="#EFD3AE"/>
+          <rect x="13" y="26" width="30" height="9" fill="#3A2A18"/>
+          <rect x="13" y="32" width="3" height="11" fill="#3A2A18"/>
+          <rect x="40" y="32" width="3" height="11" fill="#3A2A18"/>
+          <rect x="13" y="23" width="30" height="3" fill="#2E2416"/>
+          <rect x="10" y="34" width="4" height="9" fill="#2E2416"/>
+          <rect x="42" y="34" width="4" height="9" fill="#2E2416"/>
+          <rect x="21" y="40" width="4" height="5" fill="#3A2A18"/>
+          <rect x="31" y="40" width="4" height="5" fill="#3A2A18"/>
+          <rect x="25" y="48" width="5" height="2" fill="#A8603F"/>
+        </g>
+        <g class="pc pc2">
+          <rect x="98" y="82" width="8" height="14" fill="#5A4A33"/>
+          <rect x="110" y="82" width="8" height="14" fill="#4A3C28"/>
+          <rect x="96" y="94" width="11" height="4" fill="#2E2416"/>
+          <rect x="109" y="94" width="11" height="4" fill="#2E2416"/>
+          <rect x="94" y="56" width="28" height="26" fill="#D98B45"/>
+          <rect x="116" y="56" width="6" height="26" fill="#B9793A"/>
+          <rect x="94" y="56" width="28" height="4" fill="#E8A764"/>
+          <rect x="87" y="59" width="7" height="17" fill="#D98B45"/>
+          <rect x="122" y="59" width="7" height="17" fill="#D98B45"/>
+          <rect x="87" y="74" width="7" height="6" fill="#EFD3AE"/>
+          <rect x="122" y="74" width="7" height="6" fill="#EFD3AE"/>
+          <rect x="96" y="32" width="24" height="23" fill="#EFD3AE"/>
+          <rect x="93" y="32" width="3" height="12" fill="#8A5A2B"/>
+          <rect x="120" y="32" width="3" height="12" fill="#8A5A2B"/>
+          <rect x="91" y="24" width="34" height="8" fill="#8A5A2B"/>
+          <rect x="95" y="21" width="26" height="4" fill="#A5713B"/>
+          <rect x="101" y="40" width="4" height="5" fill="#3A2A18"/>
+          <rect x="111" y="40" width="4" height="5" fill="#3A2A18"/>
+          <rect x="105" y="48" width="5" height="2" fill="#A8603F"/>
+        </g>
+        <g class="pc pc3">
+          <rect x="178" y="82" width="8" height="14" fill="#5A4A33"/>
+          <rect x="190" y="82" width="8" height="14" fill="#4A3C28"/>
+          <rect x="176" y="94" width="11" height="4" fill="#2E2416"/>
+          <rect x="189" y="94" width="11" height="4" fill="#2E2416"/>
+          <rect x="174" y="56" width="28" height="26" fill="#5A6B8C"/>
+          <rect x="196" y="56" width="6" height="26" fill="#47566F"/>
+          <rect x="174" y="56" width="28" height="4" fill="#7084A6"/>
+          <rect x="167" y="59" width="7" height="17" fill="#5A6B8C"/>
+          <rect x="202" y="59" width="7" height="17" fill="#5A6B8C"/>
+          <rect x="167" y="74" width="7" height="6" fill="#EFD3AE"/>
+          <rect x="202" y="74" width="7" height="6" fill="#EFD3AE"/>
+          <rect x="176" y="32" width="24" height="23" fill="#EFD3AE"/>
+          <rect x="173" y="26" width="30" height="9" fill="#2E2416"/>
+          <rect x="173" y="32" width="3" height="9" fill="#2E2416"/>
+          <rect x="200" y="32" width="3" height="9" fill="#2E2416"/>
+          <rect x="178" y="38" width="10" height="8" fill="none" stroke="#3A2A18" stroke-width="2"/>
+          <rect x="190" y="38" width="10" height="8" fill="none" stroke="#3A2A18" stroke-width="2"/>
+          <rect x="188" y="41" width="2" height="2" fill="#3A2A18"/>
+          <rect x="181" y="40" width="4" height="4" fill="#3A2A18"/>
+          <rect x="193" y="40" width="4" height="4" fill="#3A2A18"/>
+          <rect x="185" y="49" width="5" height="2" fill="#A8603F"/>
+        </g>
+      </svg>
+    </section>
+
+    <section class="form-wrap">
+      <div class="mode-tabs" role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký">
+        <button class="mode-tab" role="tab" id="tab-login" aria-controls="panel-login" aria-selected="true" data-mode="login">Đăng nhập</button>
+        <button class="mode-tab" role="tab" id="tab-signup" aria-controls="panel-signup" aria-selected="false" data-mode="signup">Đăng ký</button>
+      </div>
+
+      <div class="form-card bevel">
+        <!-- ===== Đăng nhập ===== -->
+        <form id="panel-login" role="tabpanel" aria-labelledby="tab-login" novalidate>
+          <h2 class="form-title">Tiếp tục cuộc chơi</h2>
+
+          <button type="button" class="oauth-btn">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+              <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.6-3.9-12.4-9.1H4.3v5.7C7.9 41.1 15.4 46 24 46z"/>
+              <path fill="#FBBC05" d="M11.6 28.2c-.5-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.3C2.8 17 2 20.4 2 24s.8 7 2.3 9.9l7.3-5.7z"/>
+              <path fill="#EA4335" d="M24 10.7c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.1 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.2 6.6-9.1 12.4-9.1z"/>
+            </svg>
+            Tiếp tục với Google
+          </button>
+
+          <div class="divider">hoặc dùng email</div>
+
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" name="email" placeholder="ban@truong.edu.vn" autocomplete="email" required>
+          </div>
+
+          <div class="field">
+            <label for="login-pw">Mật khẩu</label>
+            <div class="pw-wrap">
+              <input type="password" id="login-pw" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+              <button type="button" class="pw-toggle" data-pw-toggle="login-pw" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+          </div>
+
+          <div class="row-between">
+            <label class="check"><input type="checkbox" name="remember" checked> Ghi nhớ đăng nhập</label>
+            <a class="link-sm" href="#">Quên mật khẩu?</a>
+          </div>
+
+          <button type="submit" class="submit">Vào bảng nhiệm vụ</button>
+
+          <p class="swap-note">Chưa có tài khoản? <button type="button" data-goto="signup">Đăng ký miễn phí</button></p>
+        </form>
+
+        <!-- ===== Đăng ký ===== -->
+        <form id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" novalidate hidden>
+          <h2 class="form-title">Tạo nhân vật mới</h2>
+
+          <button type="button" class="oauth-btn">
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+              <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.6-3.9-12.4-9.1H4.3v5.7C7.9 41.1 15.4 46 24 46z"/>
+              <path fill="#FBBC05" d="M11.6 28.2c-.5-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.3C2.8 17 2 20.4 2 24s.8 7 2.3 9.9l7.3-5.7z"/>
+              <path fill="#EA4335" d="M24 10.7c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.1 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.2 6.6-9.1 12.4-9.1z"/>
+            </svg>
+            Đăng ký với Google
+          </button>
+
+          <div class="divider">hoặc dùng email</div>
+
+          <div class="field">
+            <label for="signup-name">Tên hiển thị</label>
+            <input type="text" id="signup-name" name="name" placeholder="Tên bạn muốn mọi người thấy" autocomplete="name" required>
+          </div>
+
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input type="email" id="signup-email" name="email" placeholder="ban@truong.edu.vn" autocomplete="email" required>
+          </div>
+
+          <div class="field">
+            <label for="signup-pw">Mật khẩu</label>
+            <div class="pw-wrap">
+              <input type="password" id="signup-pw" name="password" placeholder="Ít nhất 8 ký tự" autocomplete="new-password" minlength="8" required>
+              <button type="button" class="pw-toggle" data-pw-toggle="signup-pw" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+            <p class="field-hint">Dùng ít nhất 8 ký tự, nên có cả chữ và số.</p>
+          </div>
+
+          <button type="submit" class="submit">Tạo tài khoản</button>
+
+          <p class="terms">Khi tạo tài khoản, bạn đồng ý với <a href="#">điều khoản sử dụng</a> và <a href="#">chính sách quyền riêng tư</a>.</p>
+
+          <p class="swap-note">Đã có tài khoản? <button type="button" data-goto="login">Đăng nhập</button></p>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.mode-tab'));
+  var panels = {
+    login: document.getElementById('panel-login'),
+    signup: document.getElementById('panel-signup')
+  };
+
+  function setMode(mode){
+    tabs.forEach(function(t){
+      t.setAttribute('aria-selected', String(t.dataset.mode === mode));
+    });
+    Object.keys(panels).forEach(function(k){
+      panels[k].hidden = (k !== mode);
+    });
+    var firstInput = panels[mode].querySelector('input');
+    if(firstInput) firstInput.focus();
+  }
+
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ setMode(t.dataset.mode); });
+  });
+  document.querySelectorAll('[data-goto]').forEach(function(b){
+    b.addEventListener('click', function(){ setMode(b.dataset.goto); });
+  });
+
+  /* hiện/ẩn mật khẩu */
+  document.querySelectorAll('[data-pw-toggle]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var input = document.getElementById(btn.dataset.pwToggle);
+      var showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? 'Hiện' : 'Ẩn';
+      btn.setAttribute('aria-label', showing ? 'Hiện mật khẩu' : 'Ẩn mật khẩu');
+    });
+  });
+})();
+
+</script>

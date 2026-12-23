@@ -1,0 +1,554 @@
+<title>Phiếu Nhân Vật</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    /* hoạ tiết nền: giấy kẻ ô + chấm điểm nhịp */
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    /* vân chéo mờ bên trong panel */
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);
+    position:relative;
+  }
+  /* viền răng cưa dưới thanh điều hướng */
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.block{width:100%;text-align:center;}
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+
+  /* ---------- Character sheet header ---------- */
+  .sheet{margin:26px 0 24px;padding:0;position:relative;overflow:hidden;}
+  /* ruy băng sọc chạy ngang đầu phiếu */
+  .sheet::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:9px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--accent-lo) 0 7px, var(--accent) 7px 14px);
+    border-bottom:2px solid var(--accent-lo);
+  }
+  .sheet-inner{padding:30px 26px 24px;display:flex;gap:26px;align-items:flex-start;flex-wrap:wrap;}
+  .portrait-box{
+    flex:0 0 150px;padding:10px;
+    /* nền caro sau chân dung */
+    background-color:var(--panel-hi);
+    background-image:
+      linear-gradient(45deg, rgba(183,154,102,0.17) 25%, transparent 25% 75%, rgba(183,154,102,0.17) 75%),
+      linear-gradient(45deg, rgba(183,154,102,0.17) 25%, transparent 25% 75%, rgba(183,154,102,0.17) 75%);
+    background-size:14px 14px;
+    background-position:0 0, 7px 7px;
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.3);
+  }
+  .portrait{width:100%;height:auto;display:block;}
+  @media (prefers-reduced-motion: no-preference){
+    .portrait-bob{transform-box:fill-box;transform-origin:bottom center;animation:idleBob 2.8s ease-in-out infinite;}
+  }
+  @keyframes idleBob{0%,100%{transform:translateY(0);}50%{transform:translateY(-3px);}}
+
+  .ident{flex:1;min-width:260px;}
+  .lvl-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .lvl-chip{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:4px 10px;
+    color:var(--accent-ink);background:var(--accent);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);
+  }
+  .class-label{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);}
+  .ident h1{font-size:clamp(22px,3.2vw,30px);margin:0 0 8px;font-weight:800;line-height:1.2;}
+  .ident .sub{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--ink-dim);margin:0 0 16px;}
+
+  .xp-block{margin-bottom:14px;}
+  .xp-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}
+  .xp-label{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:0.07em;text-transform:uppercase;color:var(--ink-dim);}
+  .xp-val{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .xp-track{height:14px;background:var(--panel-hi);border:2px solid var(--panel-lo);box-shadow:inset 2px 2px 0 rgba(183,154,102,0.3);padding:1px;}
+  .xp-fill{height:100%;background:var(--accent);border-right:2px solid var(--accent-lo);}
+
+  .sheet-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+
+  /* ---------- Layout ---------- */
+  .layout{display:flex;gap:26px;align-items:flex-start;padding-bottom:56px;}
+  .main-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:22px;}
+  .side-col{width:290px;flex:0 0 290px;display:flex;flex-direction:column;gap:18px;}
+  @media (max-width:880px){
+    .layout{flex-direction:column;}
+    .side-col{width:100%;flex:1 1 auto;}
+  }
+
+  .card{padding:20px 22px;position:relative;}
+  /* ngoặc góc trang trí ở 2 góc đối nhau */
+  .card::before, .card::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .card-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 14px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    position:relative;
+  }
+  /* vạch nhấn màu dưới tiêu đề mục */
+  .card-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;
+    background:var(--accent-lo);
+  }
+  .card-title .count{font-size:10.5px;color:var(--ink-dim);letter-spacing:0;}
+  .bio{font-size:14px;line-height:1.7;margin:0;}
+
+  /* ---------- Stat grid ---------- */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;}
+  .stat-cell{
+    padding:12px 14px;background:var(--panel-hi);border:1px solid var(--panel-lo);
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .stat-val{font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1;}
+  .stat-name{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);}
+
+  /* ---------- Skills ---------- */
+  .skill-list{display:flex;flex-direction:column;gap:11px;}
+  .skill-row{display:flex;align-items:center;gap:12px;}
+  .skill-name{flex:0 0 120px;font-size:13px;font-weight:600;}
+  .skill-track{flex:1;height:11px;background:var(--panel-hi);border:1px solid var(--panel-lo);padding:1px;}
+  .skill-fill{height:100%;background:var(--accent-lo);}
+  .skill-pips{display:flex;gap:3px;flex:0 0 auto;}
+  .pip{width:10px;height:10px;border:1px solid var(--panel-lo);background:var(--panel);}
+  .pip.on{background:var(--accent);border-color:var(--accent-lo);}
+
+  /* ---------- Badges ---------- */
+  .badge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;}
+  .badge{
+    padding:14px 10px;text-align:center;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .badge.locked{opacity:0.45;}
+  .badge svg{width:34px;height:34px;display:block;margin:0 auto 8px;}
+  .badge-name{font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;letter-spacing:0.03em;text-transform:uppercase;display:block;margin-bottom:3px;}
+  .badge-desc{font-size:10.5px;color:var(--ink-dim);line-height:1.4;}
+
+  /* ---------- Project history ---------- */
+  .quest-log{display:flex;flex-direction:column;}
+  .log-row{
+    display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;
+    padding:14px 0;border-top:1px dashed var(--panel-lo);
+  }
+  .log-row:first-child{border-top:none;padding-top:0;}
+  .log-main{flex:1;min-width:190px;}
+  .log-title{font-size:14px;font-weight:700;margin:0 0 4px;line-height:1.35;}
+  .log-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);}
+  .seal{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    border:1px solid currentColor;flex:0 0 auto;white-space:nowrap;
+  }
+  .seal.done{color:var(--open);background:var(--open-bg);}
+  .seal.doing{color:var(--accent-lo);background:var(--accent-hi);}
+
+  /* ---------- Reviews ---------- */
+  .review-list{display:flex;flex-direction:column;gap:16px;}
+  .review{border-top:1px dashed var(--panel-lo);padding-top:16px;}
+  .review:first-child{border-top:none;padding-top:0;}
+  .rev-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+  .stars{color:var(--accent-lo);font-size:13px;letter-spacing:2px;}
+  .rev-body{font-size:13.5px;line-height:1.65;margin:0;}
+  .rev-ctx{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);display:block;margin-top:6px;}
+
+  .avatar{
+    width:34px;height:34px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);
+  }
+  .person-name{font-size:13px;font-weight:700;margin:0;}
+  .person-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);}
+
+  .facts{list-style:none;margin:0;padding:0;}
+  .facts li{
+    display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+    padding:9px 0;border-top:1px dashed var(--panel-lo);font-size:12.5px;
+  }
+  .facts li:first-child{border-top:none;padding-top:0;}
+  .facts .fact-val{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);text-align:right;}
+
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab" href="#">Thành viên</a>
+      <a class="tab active" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <section class="sheet bevel">
+      <div class="sheet-inner">
+        <div class="portrait-box">
+          <svg class="portrait" viewBox="0 0 92 150" role="img" aria-label="Chân dung pixel của Minh Anh: nhân vật đeo tai nghe, áo xanh lá" shape-rendering="crispEdges">
+            <ellipse cx="46" cy="140" rx="24" ry="4" fill="var(--panel-lo)" opacity="0.3"/>
+            <g class="portrait-bob">
+              <rect x="34" y="114" width="10" height="18" fill="#5A4A33"/>
+              <rect x="48" y="114" width="10" height="18" fill="#4A3C28"/>
+              <rect x="32" y="130" width="14" height="6" fill="#2E2416"/>
+              <rect x="46" y="130" width="14" height="6" fill="#2E2416"/>
+              <rect x="28" y="80" width="36" height="34" fill="#4C7A3B"/>
+              <rect x="56" y="80" width="8" height="34" fill="#3E6531"/>
+              <rect x="28" y="80" width="36" height="5" fill="#5F9149"/>
+              <rect x="28" y="108" width="36" height="5" fill="#2E4A24"/>
+              <rect x="40" y="76" width="12" height="5" fill="#EFD3AE"/>
+              <rect x="20" y="84" width="8" height="22" fill="#4C7A3B"/>
+              <rect x="20" y="104" width="8" height="8" fill="#EFD3AE"/>
+              <rect x="64" y="84" width="8" height="22" fill="#4C7A3B"/>
+              <rect x="64" y="104" width="8" height="8" fill="#EFD3AE"/>
+              <rect x="30" y="46" width="32" height="30" fill="#EFD3AE"/>
+              <rect x="26" y="38" width="40" height="12" fill="#3A2A18"/>
+              <rect x="26" y="46" width="4" height="14" fill="#3A2A18"/>
+              <rect x="62" y="46" width="4" height="14" fill="#3A2A18"/>
+              <rect x="32" y="40" width="10" height="4" fill="#55402A"/>
+              <rect x="26" y="34" width="40" height="4" fill="#2E2416"/>
+              <rect x="22" y="48" width="6" height="12" fill="#2E2416"/>
+              <rect x="64" y="48" width="6" height="12" fill="#2E2416"/>
+              <rect x="37" y="57" width="5" height="6" fill="#3A2A18"/>
+              <rect x="50" y="57" width="5" height="6" fill="#3A2A18"/>
+              <rect x="38" y="58" width="2" height="2" fill="#FDF8E8"/>
+              <rect x="51" y="58" width="2" height="2" fill="#FDF8E8"/>
+              <rect x="32" y="66" width="5" height="3" fill="#E0A080" opacity="0.7"/>
+              <rect x="55" y="66" width="5" height="3" fill="#E0A080" opacity="0.7"/>
+              <rect x="43" y="67" width="6" height="3" fill="#A8603F"/>
+            </g>
+          </svg>
+        </div>
+
+        <div class="ident">
+          <div class="lvl-row">
+            <span class="lvl-chip">Lv. 7</span>
+            <span class="class-label">Fullstack Developer</span>
+          </div>
+          <h1>Minh Anh</h1>
+          <p class="sub">Đại học Bách Khoa · Công nghệ thông tin · Năm 3</p>
+
+          <div class="xp-block">
+            <div class="xp-head">
+              <span class="xp-label">Uy tín</span>
+              <span class="xp-val">6 dự án hoàn thành · còn 2 nữa lên Lv. 8</span>
+            </div>
+            <div class="xp-track"><div class="xp-fill" style="width:75%"></div></div>
+          </div>
+
+          <div class="sheet-actions">
+            <a class="cta" href="#">Chỉnh sửa hồ sơ</a>
+            <a class="cta ghost" href="#">Chia sẻ hồ sơ</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <main class="main-col">
+        <section class="card bevel">
+          <h2 class="card-title">Giới thiệu</h2>
+          <p class="bio">Mình thích làm những thứ dùng được thật chứ không chỉ để nộp bài. Hay nhận phần backend và cơ sở dữ liệu, nhưng cũng dựng được giao diện khi nhóm thiếu người. Đang tìm nhóm làm dự án dài hơi hơn trong kỳ tới — ưu tiên nhóm chịu khó họp đều và chốt việc rõ ràng.</p>
+        </section>
+
+        <section class="card bevel">
+          <h2 class="card-title">Chỉ số</h2>
+          <div class="stat-grid">
+            <div class="stat-cell"><span class="stat-val">6</span><span class="stat-name">Dự án hoàn thành</span></div>
+            <div class="stat-cell"><span class="stat-val">4.9</span><span class="stat-name">Điểm đánh giá</span></div>
+            <div class="stat-cell"><span class="stat-val">95%</span><span class="stat-name">Tỉ lệ phản hồi</span></div>
+            <div class="stat-cell"><span class="stat-val">23</span><span class="stat-name">Câu trả lời hỏi đáp</span></div>
+          </div>
+        </section>
+
+        <section class="card bevel">
+          <h2 class="card-title">Kỹ năng <span class="count hud">6 kỹ năng</span></h2>
+          <div class="skill-list">
+            <div class="skill-row">
+              <span class="skill-name">Node.js</span>
+              <div class="skill-pips">
+                <span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span>
+              </div>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">PostgreSQL</span>
+              <div class="skill-pips">
+                <span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip"></span>
+              </div>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">React</span>
+              <div class="skill-pips">
+                <span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip"></span><span class="pip"></span>
+              </div>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">TypeScript</span>
+              <div class="skill-pips">
+                <span class="pip on"></span><span class="pip on"></span><span class="pip on"></span><span class="pip"></span><span class="pip"></span>
+              </div>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">Docker</span>
+              <div class="skill-pips">
+                <span class="pip on"></span><span class="pip on"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
+              </div>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">Figma</span>
+              <div class="skill-pips">
+                <span class="pip on"></span><span class="pip on"></span><span class="pip"></span><span class="pip"></span><span class="pip"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card bevel">
+          <h2 class="card-title">Nhật ký nhiệm vụ <span class="count hud">8 dự án</span></h2>
+          <div class="quest-log">
+            <div class="log-row">
+              <div class="log-main">
+                <p class="log-title">Website quản lý thư viện trường</p>
+                <span class="log-meta">Đồ án môn học · Chủ dự án · Backend Developer</span>
+              </div>
+              <span class="seal doing">Đang làm</span>
+            </div>
+            <div class="log-row">
+              <div class="log-main">
+                <p class="log-title">Hệ thống điểm danh bằng QR</p>
+                <span class="log-meta">Đồ án môn học · Thành viên · Fullstack</span>
+              </div>
+              <span class="seal done">Hoàn thành</span>
+            </div>
+            <div class="log-row">
+              <div class="log-main">
+                <p class="log-title">Chatbot tư vấn tuyển sinh</p>
+                <span class="log-meta">Hackathon · Thành viên · Backend Developer</span>
+              </div>
+              <span class="seal done">Hoàn thành</span>
+            </div>
+            <div class="log-row">
+              <div class="log-main">
+                <p class="log-title">App quản lý câu lạc bộ</p>
+                <span class="log-meta">CLB &amp; Nghiên cứu · Chủ dự án · Fullstack</span>
+              </div>
+              <span class="seal done">Hoàn thành</span>
+            </div>
+          </div>
+          <a class="cta ghost small" href="#" style="margin-top:16px;">Xem toàn bộ nhật ký</a>
+        </section>
+
+        <section class="card bevel">
+          <h2 class="card-title">Đánh giá nhận được <span class="count hud">6 đánh giá</span></h2>
+          <div class="review-list">
+            <article class="review">
+              <div class="rev-head">
+                <span class="avatar" style="--av:#4C7A3B">G</span>
+                <div>
+                  <p class="person-name">Gia Bảo</p>
+                  <span class="person-meta">Cùng nhóm · 2 tháng trước</span>
+                </div>
+                <span class="stars" style="margin-left:auto;">★★★★★</span>
+              </div>
+              <p class="rev-body">Chốt việc rõ ràng, giao phần nào xong phần đó đúng hẹn. Mình gửi bản phác buổi tối thì hôm sau đã có API khớp luôn, đỡ phải sửa tới lui.</p>
+              <span class="rev-ctx">Dự án: Hệ thống điểm danh bằng QR</span>
+            </article>
+
+            <article class="review">
+              <div class="rev-head">
+                <span class="avatar" style="--av:#5A6B8C">N</span>
+                <div>
+                  <p class="person-name">Nhật Linh</p>
+                  <span class="person-meta">Cùng nhóm · 4 tháng trước</span>
+                </div>
+                <span class="stars" style="margin-left:auto;">★★★★★</span>
+              </div>
+              <p class="rev-body">Đêm trước hạn nộp mà vẫn ngồi sửa lỗi cùng cả nhóm. Giải thích phần database rất dễ hiểu, mình học được khá nhiều từ cách bạn tổ chức bảng.</p>
+              <span class="rev-ctx">Dự án: Chatbot tư vấn tuyển sinh</span>
+            </article>
+
+            <article class="review">
+              <div class="rev-head">
+                <span class="avatar" style="--av:#6B4A2F">Đ</span>
+                <div>
+                  <p class="person-name">Đức Thịnh</p>
+                  <span class="person-meta">Cùng nhóm · 7 tháng trước</span>
+                </div>
+                <span class="stars" style="margin-left:auto;">★★★★☆</span>
+              </div>
+              <p class="rev-body">Làm việc chắc tay, chỉ là đôi lúc nhận hơi nhiều phần rồi tự gánh thay vì chia bớt cho nhóm. Nhưng kết quả cuối thì không có gì để phàn nàn.</p>
+              <span class="rev-ctx">Dự án: App quản lý câu lạc bộ</span>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <aside class="side-col">
+        <div class="card bevel">
+          <h2 class="card-title">Huy hiệu <span class="count hud">4/9</span></h2>
+          <div class="badge-grid">
+            <div class="badge">
+              <svg viewBox="0 0 32 32" role="img" aria-label="Huy hiệu ngôi sao" shape-rendering="crispEdges">
+                <rect x="14" y="4" width="4" height="4" fill="var(--accent-lo)"/>
+                <rect x="12" y="8" width="8" height="4" fill="var(--accent)"/>
+                <rect x="4" y="12" width="24" height="4" fill="var(--accent)"/>
+                <rect x="8" y="16" width="16" height="4" fill="var(--accent)"/>
+                <rect x="6" y="20" width="8" height="4" fill="var(--accent-lo)"/>
+                <rect x="18" y="20" width="8" height="4" fill="var(--accent-lo)"/>
+              </svg>
+              <span class="badge-name">Tân binh</span>
+              <span class="badge-desc">Hoàn thành dự án đầu tiên</span>
+            </div>
+            <div class="badge">
+              <svg viewBox="0 0 32 32" role="img" aria-label="Huy hiệu khiên" shape-rendering="crispEdges">
+                <rect x="6" y="4" width="20" height="4" fill="var(--accent-lo)"/>
+                <rect x="6" y="8" width="20" height="10" fill="var(--accent)"/>
+                <rect x="8" y="18" width="16" height="4" fill="var(--accent)"/>
+                <rect x="11" y="22" width="10" height="4" fill="var(--accent-lo)"/>
+                <rect x="14" y="26" width="4" height="3" fill="var(--accent-lo)"/>
+                <rect x="14" y="9" width="4" height="10" fill="var(--panel-hi)"/>
+                <rect x="10" y="12" width="12" height="4" fill="var(--panel-hi)"/>
+              </svg>
+              <span class="badge-name">Đáng tin</span>
+              <span class="badge-desc">5 đánh giá 5 sao liên tiếp</span>
+            </div>
+            <div class="badge">
+              <svg viewBox="0 0 32 32" role="img" aria-label="Huy hiệu bong bóng thoại" shape-rendering="crispEdges">
+                <rect x="4" y="6" width="24" height="14" fill="var(--accent)"/>
+                <rect x="6" y="4" width="20" height="2" fill="var(--accent-lo)"/>
+                <rect x="6" y="20" width="20" height="2" fill="var(--accent-lo)"/>
+                <rect x="9" y="22" width="6" height="4" fill="var(--accent)"/>
+                <rect x="9" y="26" width="3" height="3" fill="var(--accent)"/>
+                <rect x="9" y="10" width="14" height="2" fill="var(--panel-hi)"/>
+                <rect x="9" y="14" width="9" height="2" fill="var(--panel-hi)"/>
+              </svg>
+              <span class="badge-name">Người gỡ rối</span>
+              <span class="badge-desc">20 câu trả lời hỏi đáp</span>
+            </div>
+            <div class="badge">
+              <svg viewBox="0 0 32 32" role="img" aria-label="Huy hiệu cờ hiệu" shape-rendering="crispEdges">
+                <rect x="6" y="3" width="3" height="26" fill="var(--accent-lo)"/>
+                <rect x="9" y="5" width="17" height="12" fill="var(--accent)"/>
+                <rect x="20" y="9" width="6" height="8" fill="var(--accent-lo)"/>
+                <rect x="4" y="27" width="9" height="3" fill="var(--accent-lo)"/>
+              </svg>
+              <span class="badge-name">Đội trưởng</span>
+              <span class="badge-desc">Dẫn dắt 3 dự án</span>
+            </div>
+            <div class="badge locked">
+              <svg viewBox="0 0 32 32" role="img" aria-label="Huy hiệu chưa mở khóa" shape-rendering="crispEdges">
+                <rect x="10" y="4" width="12" height="4" fill="var(--ink-dim)"/>
+                <rect x="8" y="8" width="4" height="6" fill="var(--ink-dim)"/>
+                <rect x="20" y="8" width="4" height="6" fill="var(--ink-dim)"/>
+                <rect x="6" y="14" width="20" height="14" fill="var(--ink-dim)"/>
+                <rect x="14" y="18" width="4" height="6" fill="var(--panel-hi)"/>
+              </svg>
+              <span class="badge-name">Thợ săn deadline</span>
+              <span class="badge-desc">Hoàn thành 3 hackathon</span>
+            </div>
+            <div class="badge locked">
+              <svg viewBox="0 0 32 32" role="img" aria-label="Huy hiệu chưa mở khóa" shape-rendering="crispEdges">
+                <rect x="10" y="4" width="12" height="4" fill="var(--ink-dim)"/>
+                <rect x="8" y="8" width="4" height="6" fill="var(--ink-dim)"/>
+                <rect x="20" y="8" width="4" height="6" fill="var(--ink-dim)"/>
+                <rect x="6" y="14" width="20" height="14" fill="var(--ink-dim)"/>
+                <rect x="14" y="18" width="4" height="6" fill="var(--panel-hi)"/>
+              </svg>
+              <span class="badge-name">Kỳ cựu</span>
+              <span class="badge-desc">Hoàn thành 10 dự án</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card bevel">
+          <h2 class="card-title">Liên kết</h2>
+          <ul class="facts">
+            <li><span>GitHub</span><span class="fact-val">minhanh-dev</span></li>
+            <li><span>Portfolio</span><span class="fact-val">minhanh.dev</span></li>
+            <li><span>Tham gia từ</span><span class="fact-val">03/2025</span></li>
+            <li><span>Hoạt động gần nhất</span><span class="fact-val">2 giờ trước</span></li>
+          </ul>
+        </div>
+
+        <div class="card bevel">
+          <h2 class="card-title">Đang tìm nhóm</h2>
+          <p class="bio" style="font-size:13px;">Sẵn sàng nhận dự án mới trong kỳ tới. Ưu tiên đồ án môn học và dự án CLB dài hơi.</p>
+          <a class="cta block" href="#" style="margin-top:14px;">Mời vào dự án</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>

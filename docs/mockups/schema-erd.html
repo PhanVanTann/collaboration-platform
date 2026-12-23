@@ -1,0 +1,792 @@
+<title>Sơ Đồ Quan Hệ Dữ Liệu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF2F1;
+    --surface:#FFFFFF;
+    --surface-muted:#E2E9E7;
+    --border:#C7D3D0;
+    --text:#152421;
+    --text-dim:#556B66;
+    --accent:#0E7A74;
+    --accent-line: rgba(14,122,116,0.38);
+    --accent-line-active: #0E7A74;
+    --pk:#9C6407;
+    --pk-bg:#F6E6C8;
+    --fk:#6C5CA8;
+    --fk-bg:#E7E1F5;
+    --unique:#2E6587;
+    --unique-bg:#DCEAF1;
+    --shadow: 0 1px 2px rgba(21,36,33,0.06), 0 6px 16px rgba(21,36,33,0.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0D1715;
+      --surface:#132220;
+      --surface-muted:#1B2C29;
+      --border:#2B3F3B;
+      --text:#E7F2EF;
+      --text-dim:#8FA6A0;
+      --accent:#3FD6CC;
+      --accent-line: rgba(63,214,204,0.34);
+      --accent-line-active: #3FD6CC;
+      --pk:#E8B85B;
+      --pk-bg:#3A2F14;
+      --fk:#B6A4F2;
+      --fk-bg:#2C2440;
+      --unique:#7FC3E8;
+      --unique-bg:#163041;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0D1715;
+    --surface:#132220;
+    --surface-muted:#1B2C29;
+    --border:#2B3F3B;
+    --text:#E7F2EF;
+    --text-dim:#8FA6A0;
+    --accent:#3FD6CC;
+    --accent-line: rgba(63,214,204,0.34);
+    --accent-line-active: #3FD6CC;
+    --pk:#E8B85B;
+    --pk-bg:#3A2F14;
+    --fk:#B6A4F2;
+    --fk-bg:#2C2440;
+    --unique:#7FC3E8;
+    --unique-bg:#163041;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.35);
+  }
+
+  *{box-sizing:border-box;}
+  body{margin:0;}
+  .app{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  .topbar{
+    flex:0 0 auto;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:20px;
+    padding:20px 28px;
+    border-bottom:1px solid var(--border);
+    background:var(--surface);
+  }
+  .topbar h1{
+    margin:0 0 4px;
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+    text-wrap:balance;
+  }
+  .topbar p{
+    margin:0;
+    color:var(--text-dim);
+    font-size:13.5px;
+    max-width:58ch;
+  }
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px 18px;
+    align-items:center;
+    font-size:12px;
+    color:var(--text-dim);
+  }
+  .legend-item{display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  .card-icon{color:var(--accent);flex:0 0 auto;}
+  .chip{
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    font-size:10px;
+    font-weight:600;
+    padding:2px 6px;
+    border-radius:4px;
+    letter-spacing:0.02em;
+  }
+  .chip.pk{background:var(--pk-bg);color:var(--pk);}
+  .chip.fk{background:var(--fk-bg);color:var(--fk);}
+  .chip.u{background:var(--unique-bg);color:var(--unique);}
+
+  .canvas-wrap{
+    flex:1 1 auto;
+    overflow:auto;
+    position:relative;
+  }
+  .canvas{
+    position:relative;
+    width:2860px;
+    min-height:980px;
+  }
+  .canvas.dim-mode .table-card{opacity:0.32;}
+  .canvas.dim-mode .table-card.active{opacity:1;}
+  .canvas.dim-mode path.rel{opacity:0.08;}
+  .canvas.dim-mode path.rel.active{opacity:1;}
+  .canvas.dim-mode .cardinality{opacity:0.08;}
+  .canvas.dim-mode .cardinality.active{opacity:1;}
+  .canvas.dim-mode .cardinality-circle{opacity:0.08;}
+  .canvas.dim-mode .cardinality-circle.active{opacity:1;}
+  .canvas.dim-mode .field-row{background:transparent;}
+  .canvas.dim-mode .field-row.active{background:var(--surface-muted);}
+
+  svg.lines-layer{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+  }
+  path.rel{
+    fill:none;
+    stroke:var(--accent-line);
+    stroke-width:1.6;
+    transition:opacity .15s ease, stroke .15s ease;
+  }
+  path.rel.active{stroke:var(--accent-line-active);stroke-width:2.4;}
+  .cardinality{
+    fill:none;
+    stroke:var(--accent-line);
+    stroke-width:1.6;
+    transition:opacity .15s ease, stroke .15s ease;
+  }
+  .cardinality.active{stroke:var(--accent-line-active);}
+  .cardinality-circle{
+    fill:var(--bg);
+    stroke:var(--accent-line);
+    stroke-width:1.6;
+    transition:opacity .15s ease, stroke .15s ease;
+  }
+  .cardinality-circle.active{stroke:var(--accent-line-active);}
+
+  .col-label{
+    position:absolute;
+    top:24px;
+    width:260px;
+    text-align:center;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+  }
+
+  .table-card{
+    position:absolute;
+    width:260px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    transition:opacity .15s ease, box-shadow .15s ease;
+  }
+  .table-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .table-card.pulse{animation:pulse-ring 900ms ease-out;}
+  @media (prefers-reduced-motion: reduce){
+    .table-card.pulse{animation:none;}
+  }
+  @keyframes pulse-ring{
+    0%{box-shadow:0 0 0 0 var(--accent-line-active), var(--shadow);}
+    70%{box-shadow:0 0 0 10px rgba(0,0,0,0), var(--shadow);}
+    100%{box-shadow:var(--shadow);}
+  }
+
+  .card-head{
+    padding:9px 12px;
+    background:var(--surface-muted);
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+  }
+  .card-name{
+    font-size:13.5px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .card-count{
+    font-size:10.5px;
+    color:var(--text-dim);
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  .field-row{
+    display:grid;
+    grid-template-columns:40px 1fr auto;
+    align-items:center;
+    gap:6px;
+    padding:5px 10px;
+    border-bottom:1px solid var(--border);
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    font-size:11.5px;
+  }
+  .field-row:last-child{border-bottom:none;}
+  .field-row.fk{cursor:default;}
+  .field-row.fk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;}
+  .f-name{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .f-type{color:var(--text-dim);font-size:10.5px;text-align:right;white-space:nowrap;}
+  .key-badge{
+    font-size:9px;
+    font-weight:700;
+    padding:1px 4px;
+    border-radius:3px;
+    text-align:center;
+    letter-spacing:0.02em;
+  }
+  .key-badge.pk{background:var(--pk-bg);color:var(--pk);}
+  .key-badge.fk{background:var(--fk-bg);color:var(--fk);}
+  .key-badge.pkfk{background:linear-gradient(90deg, var(--pk-bg) 50%, var(--fk-bg) 50%);color:var(--pk);}
+  .key-badge.u{background:var(--unique-bg);color:var(--unique);}
+
+  .jump-row{
+    grid-column:1 / -1;
+    display:flex;
+    justify-content:flex-end;
+    margin-top:-2px;
+  }
+  .jump{
+    font-size:10px;
+    color:var(--fk);
+    background:none;
+    border:none;
+    padding:1px 2px;
+    cursor:pointer;
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    text-decoration:none;
+    border-radius:3px;
+  }
+  .jump:hover, .jump:focus-visible{text-decoration:underline;outline:none;}
+
+  .hint{
+    position:absolute;
+    bottom:14px;
+    right:20px;
+    font-size:11px;
+    color:var(--text-dim);
+    background:var(--surface);
+    border:1px solid var(--border);
+    padding:5px 10px;
+    border-radius:6px;
+    box-shadow:var(--shadow);
+  }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1>Sơ đồ quan hệ dữ liệu — nền tảng kết nối dự án</h1>
+      <p>18 bảng, 26 khóa ngoại. Di chuột (hoặc Tab) vào một bảng hoặc một trường để xem bảng đó liên kết với những bảng nào.</p>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="chip pk">PK</span> khóa chính</span>
+      <span class="legend-item"><span class="chip fk">FK</span> khóa ngoại</span>
+      <span class="legend-item"><span class="chip u">U</span> unique</span>
+      <span class="legend-item">
+        <svg class="card-icon" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><path d="M20,8 L8,8 M8,8 L0,2 M8,8 L0,8 M8,8 L0,14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        nhiều (N)
+      </span>
+      <span class="legend-item">
+        <svg class="card-icon" viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><path d="M20,8 L8,8 M15,2 L15,14 M10,2 L10,14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        một, bắt buộc (1)
+      </span>
+      <span class="legend-item">
+        <svg class="card-icon" viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><path d="M24,8 L6,8 M19,2 L19,14" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        một, optional (0..1)
+      </span>
+    </div>
+  </header>
+
+  <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas" id="canvas">
+      <svg class="lines-layer" id="lines" role="img" aria-label="Các đường nối thể hiện khóa ngoại giữa các bảng"></svg>
+
+      <div class="col-label" style="left:40px;">Định danh</div>
+      <div class="col-label" style="left:460px;">Dự án</div>
+      <div class="col-label" style="left:900px;">Tham gia</div>
+      <div class="col-label" style="left:1340px;">Hoạt động</div>
+      <div class="col-label" style="left:1740px;">Hỏi đáp</div>
+      <div class="col-label" style="left:2140px;">Phân quyền</div>
+      <div class="col-label" style="left:2540px;">Danh mục</div>
+
+      <!-- Col 1: Định danh -->
+      <div class="table-card" data-table="User" style="left:40px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">User</span><span class="card-count">11 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="User" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="User" data-field="email"><span class="key-badge u">U</span><span class="f-name">email</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="User" data-field="passwordHash"><span class="key-badge"></span><span class="f-name">passwordHash</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="User" data-field="googleId"><span class="key-badge u">U</span><span class="f-name">googleId</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="User" data-field="name"><span class="key-badge"></span><span class="f-name">name</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="User" data-field="avatarUrl"><span class="key-badge"></span><span class="f-name">avatarUrl</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="User" data-field="bio"><span class="key-badge"></span><span class="f-name">bio</span><span class="f-type">string?</span></div>
+          <div class="field-row fk optional" data-table="User" data-field="schoolId" data-target-table="School" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">schoolId</span><span class="f-type">uuid?</span>
+            <span class="jump-row"><button class="jump" data-target-table="School">→ School</button></span>
+          </div>
+          <div class="field-row fk optional" data-table="User" data-field="majorId" data-target-table="Major" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">majorId</span><span class="f-type">uuid?</span>
+            <span class="jump-row"><button class="jump" data-target-table="Major">→ Major</button></span>
+          </div>
+          <div class="field-row" data-table="User" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="User" data-field="updatedAt"><span class="key-badge"></span><span class="f-name">updatedAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="Skill" style="left:40px; top:532px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Skill</span><span class="card-count">2 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Skill" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="Skill" data-field="name"><span class="key-badge u">U</span><span class="f-name">name</span><span class="f-type">string</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="UserSkill" style="left:40px; top:694px;" tabindex="0">
+        <div class="card-head"><span class="card-name">UserSkill</span><span class="card-count">2 trường · join</span></div>
+        <div class="card-body">
+          <div class="field-row fk" data-table="UserSkill" data-field="userId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge pkfk">PK·FK</span><span class="f-name">userId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User</button></span>
+          </div>
+          <div class="field-row fk" data-table="UserSkill" data-field="skillId" data-target-table="Skill" data-target-field="id" tabindex="0">
+            <span class="key-badge pkfk">PK·FK</span><span class="f-name">skillId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Skill">→ Skill</button></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Col 2: Dự án -->
+      <div class="table-card" data-table="Project" style="left:460px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Project</span><span class="card-count">9 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Project" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="Project" data-field="ownerId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">ownerId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · owner</button></span>
+          </div>
+          <div class="field-row" data-table="Project" data-field="title"><span class="key-badge"></span><span class="f-name">title</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="Project" data-field="description"><span class="key-badge"></span><span class="f-name">description</span><span class="f-type">text</span></div>
+          <div class="field-row fk" data-table="Project" data-field="typeId" data-target-table="ProjectType" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">typeId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="ProjectType">→ ProjectType</button></span>
+          </div>
+          <div class="field-row" data-table="Project" data-field="status"><span class="key-badge"></span><span class="f-name">status</span><span class="f-type">enum</span></div>
+          <div class="field-row" data-table="Project" data-field="deadline"><span class="key-badge"></span><span class="f-name">deadline</span><span class="f-type">datetime?</span></div>
+          <div class="field-row" data-table="Project" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="Project" data-field="updatedAt"><span class="key-badge"></span><span class="f-name">updatedAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="ProjectRole" style="left:460px; top:442px;" tabindex="0">
+        <div class="card-head"><span class="card-name">ProjectRole</span><span class="card-count">7 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="ProjectRole" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="ProjectRole" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row" data-table="ProjectRole" data-field="title"><span class="key-badge"></span><span class="f-name">title</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="ProjectRole" data-field="description"><span class="key-badge"></span><span class="f-name">description</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="ProjectRole" data-field="slotsNeeded"><span class="key-badge"></span><span class="f-name">slotsNeeded</span><span class="f-type">int</span></div>
+          <div class="field-row" data-table="ProjectRole" data-field="slotsFilled"><span class="key-badge"></span><span class="f-name">slotsFilled</span><span class="f-type">int</span></div>
+          <div class="field-row" data-table="ProjectRole" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="ProjectTag" style="left:460px; top:764px;" tabindex="0">
+        <div class="card-head"><span class="card-name">ProjectTag</span><span class="card-count">2 trường</span></div>
+        <div class="card-body">
+          <div class="field-row fk" data-table="ProjectTag" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge pkfk">PK·FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row fk" data-table="ProjectTag" data-field="tagId" data-target-table="Tag" data-target-field="id" tabindex="0">
+            <span class="key-badge pkfk">PK·FK</span><span class="f-name">tagId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Tag">→ Tag</button></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Col 3: Tham gia -->
+      <div class="table-card" data-table="JoinRequest" style="left:900px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">JoinRequest</span><span class="card-count">8 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="JoinRequest" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="JoinRequest" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row fk optional" data-table="JoinRequest" data-field="roleId" data-target-table="ProjectRole" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">roleId</span><span class="f-type">uuid?</span>
+            <span class="jump-row"><button class="jump" data-target-table="ProjectRole">→ ProjectRole</button></span>
+          </div>
+          <div class="field-row fk" data-table="JoinRequest" data-field="userId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">userId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · applicant</button></span>
+          </div>
+          <div class="field-row" data-table="JoinRequest" data-field="message"><span class="key-badge"></span><span class="f-name">message</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="JoinRequest" data-field="status"><span class="key-badge"></span><span class="f-name">status</span><span class="f-type">enum</span></div>
+          <div class="field-row" data-table="JoinRequest" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="JoinRequest" data-field="updatedAt"><span class="key-badge"></span><span class="f-name">updatedAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="ProjectMember" style="left:900px; top:460px;" tabindex="0">
+        <div class="card-head"><span class="card-name">ProjectMember</span><span class="card-count">7 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="ProjectMember" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="ProjectMember" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row fk" data-table="ProjectMember" data-field="userId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">userId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User</button></span>
+          </div>
+          <div class="field-row fk optional" data-table="ProjectMember" data-field="roleId" data-target-table="ProjectRole" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">roleId</span><span class="f-type">uuid?</span>
+            <span class="jump-row"><button class="jump" data-target-table="ProjectRole">→ ProjectRole</button></span>
+          </div>
+          <div class="field-row" data-table="ProjectMember" data-field="roleTitleSnapshot"><span class="key-badge"></span><span class="f-name">roleTitleSnapshot</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="ProjectMember" data-field="joinedAt"><span class="key-badge"></span><span class="f-name">joinedAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="ProjectMember" data-field="leftAt"><span class="key-badge"></span><span class="f-name">leftAt</span><span class="f-type">datetime?</span></div>
+        </div>
+      </div>
+
+      <!-- Col 4: Hoạt động -->
+      <div class="table-card" data-table="Message" style="left:1340px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Message</span><span class="card-count">5 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Message" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="Message" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row fk" data-table="Message" data-field="senderId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">senderId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · sender</button></span>
+          </div>
+          <div class="field-row" data-table="Message" data-field="content"><span class="key-badge"></span><span class="f-name">content</span><span class="f-type">text</span></div>
+          <div class="field-row" data-table="Message" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="Review" style="left:1340px; top:332px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Review</span><span class="card-count">7 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Review" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="Review" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row fk" data-table="Review" data-field="reviewerId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">reviewerId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · reviewer</button></span>
+          </div>
+          <div class="field-row fk" data-table="Review" data-field="revieweeId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">revieweeId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · reviewee</button></span>
+          </div>
+          <div class="field-row" data-table="Review" data-field="rating"><span class="key-badge"></span><span class="f-name">rating</span><span class="f-type">int</span></div>
+          <div class="field-row" data-table="Review" data-field="comment"><span class="key-badge"></span><span class="f-name">comment</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="Review" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="ProjectQuestion" style="left:1740px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">ProjectQuestion</span><span class="card-count">7 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="ProjectQuestion" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="ProjectQuestion" data-field="projectId" data-target-table="Project" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">projectId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Project">→ Project</button></span>
+          </div>
+          <div class="field-row fk" data-table="ProjectQuestion" data-field="authorId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">authorId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · author</button></span>
+          </div>
+          <div class="field-row" data-table="ProjectQuestion" data-field="title"><span class="key-badge"></span><span class="f-name">title</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="ProjectQuestion" data-field="content"><span class="key-badge"></span><span class="f-name">content</span><span class="f-type">text</span></div>
+          <div class="field-row" data-table="ProjectQuestion" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="ProjectQuestion" data-field="updatedAt"><span class="key-badge"></span><span class="f-name">updatedAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="ProjectAnswer" style="left:1740px; top:392px;" tabindex="0">
+        <div class="card-head"><span class="card-name">ProjectAnswer</span><span class="card-count">6 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="ProjectAnswer" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="ProjectAnswer" data-field="questionId" data-target-table="ProjectQuestion" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">questionId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="ProjectQuestion">→ ProjectQuestion</button></span>
+          </div>
+          <div class="field-row fk" data-table="ProjectAnswer" data-field="authorId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">authorId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User · author</button></span>
+          </div>
+          <div class="field-row" data-table="ProjectAnswer" data-field="content"><span class="key-badge"></span><span class="f-name">content</span><span class="f-type">text</span></div>
+          <div class="field-row" data-table="ProjectAnswer" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="ProjectAnswer" data-field="updatedAt"><span class="key-badge"></span><span class="f-name">updatedAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="Role" style="left:2140px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Role</span><span class="card-count">4 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Role" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="Role" data-field="name"><span class="key-badge u">U</span><span class="f-name">name</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="Role" data-field="description"><span class="key-badge"></span><span class="f-name">description</span><span class="f-type">string?</span></div>
+          <div class="field-row" data-table="Role" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="UserRole" style="left:2140px; top:302px;" tabindex="0">
+        <div class="card-head"><span class="card-name">UserRole</span><span class="card-count">5 trường · join</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="UserRole" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row fk" data-table="UserRole" data-field="userId" data-target-table="User" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">userId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="User">→ User</button></span>
+          </div>
+          <div class="field-row fk" data-table="UserRole" data-field="roleId" data-target-table="Role" data-target-field="id" tabindex="0">
+            <span class="key-badge fk">FK</span><span class="f-name">roleId</span><span class="f-type">uuid</span>
+            <span class="jump-row"><button class="jump" data-target-table="Role">→ Role</button></span>
+          </div>
+          <div class="field-row" data-table="UserRole" data-field="assignedAt"><span class="key-badge"></span><span class="f-name">assignedAt</span><span class="f-type">datetime</span></div>
+          <div class="field-row" data-table="UserRole" data-field="expiresAt"><span class="key-badge"></span><span class="f-name">expiresAt</span><span class="f-type">datetime?</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="Tag" style="left:2540px; top:70px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Tag</span><span class="card-count">2 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Tag" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="Tag" data-field="name"><span class="key-badge u">U</span><span class="f-name">name</span><span class="f-type">string</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="ProjectType" style="left:2540px; top:242px;" tabindex="0">
+        <div class="card-head"><span class="card-name">ProjectType</span><span class="card-count">4 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="ProjectType" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="ProjectType" data-field="name"><span class="key-badge u">U</span><span class="f-name">name</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="ProjectType" data-field="label"><span class="key-badge"></span><span class="f-name">label</span><span class="f-type">string</span></div>
+          <div class="field-row" data-table="ProjectType" data-field="createdAt"><span class="key-badge"></span><span class="f-name">createdAt</span><span class="f-type">datetime</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="School" style="left:2540px; top:474px;" tabindex="0">
+        <div class="card-head"><span class="card-name">School</span><span class="card-count">2 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="School" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="School" data-field="name"><span class="key-badge u">U</span><span class="f-name">name</span><span class="f-type">string</span></div>
+        </div>
+      </div>
+
+      <div class="table-card" data-table="Major" style="left:2540px; top:646px;" tabindex="0">
+        <div class="card-head"><span class="card-name">Major</span><span class="card-count">2 trường</span></div>
+        <div class="card-body">
+          <div class="field-row" data-table="Major" data-field="id"><span class="key-badge pk">PK</span><span class="f-name">id</span><span class="f-type">uuid</span></div>
+          <div class="field-row" data-table="Major" data-field="name"><span class="key-badge u">U</span><span class="f-name">name</span><span class="f-type">string</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <div class="hint">Kéo ngang để xem toàn bộ sơ đồ</div>
+</div>
+
+<script>
+(function(){
+  var canvas = document.getElementById('canvas');
+  var svg = document.getElementById('lines');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var relations = [];
+
+  function clearSvg(){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+
+  function rectOf(el){
+    var r = el.getBoundingClientRect();
+    var c = canvas.getBoundingClientRect();
+    return { x:r.left - c.left, y:r.top - c.top, w:r.width, h:r.height };
+  }
+
+  function buildPath(x1,y1,x2,y2){
+    var dx = Math.max(Math.abs(x2-x1)*0.5, 40);
+    var cx1 = x1 + (x2>=x1? dx : -dx);
+    var cx2 = x2 - (x2>=x1? dx : -dx);
+    return 'M '+x1+','+y1+' C '+cx1+','+y1+' '+cx2+','+y2+' '+x2+','+y2;
+  }
+
+  function crowsFootPath(x,y,dir){
+    var len=11, spread=6;
+    var tipX = x + dir*len;
+    return 'M'+x+','+y+' L'+tipX+','+(y-spread)+
+      ' M'+x+','+y+' L'+tipX+','+y+
+      ' M'+x+','+y+' L'+tipX+','+(y+spread);
+  }
+
+  function oneEndPath(x,y,dir,optional){
+    var h=6;
+    if(optional){
+      var t = x+dir*5;
+      return 'M'+t+','+(y-h)+' L'+t+','+(y+h);
+    }
+    var t1 = x+dir*5, t2 = x+dir*10;
+    return 'M'+t1+','+(y-h)+' L'+t1+','+(y+h)+' M'+t2+','+(y-h)+' L'+t2+','+(y+h);
+  }
+
+  function layout(){
+    clearSvg();
+    relations = [];
+    var svgns = 'http://www.w3.org/2000/svg';
+    svg.setAttribute('width', canvas.offsetWidth);
+    svg.setAttribute('height', canvas.offsetHeight);
+    svg.setAttribute('viewBox', '0 0 '+canvas.offsetWidth+' '+canvas.offsetHeight);
+
+    var fkRows = canvas.querySelectorAll('.field-row.fk');
+    fkRows.forEach(function(row){
+      var targetTable = row.getAttribute('data-target-table');
+      var targetField = row.getAttribute('data-target-field');
+      var targetRow = canvas.querySelector('.field-row[data-table="'+targetTable+'"][data-field="'+targetField+'"]');
+      if(!targetRow) return;
+
+      var sr = rectOf(row), tr = rectOf(targetRow);
+      var leftToRight = (sr.x + sr.w/2) <= (tr.x + tr.w/2);
+      var x1 = leftToRight ? sr.x+sr.w : sr.x;
+      var y1 = sr.y + sr.h/2;
+      var x2 = leftToRight ? tr.x : tr.x+tr.w;
+      var y2 = tr.y + tr.h/2;
+
+      var path = document.createElementNS(svgns,'path');
+      path.setAttribute('d', buildPath(x1,y1,x2,y2));
+      path.setAttribute('class', 'rel');
+      svg.appendChild(path);
+
+      var dx = Math.max(Math.abs(x2-x1)*0.5, 40);
+      var cx1 = x1 + (x2>=x1? dx : -dx);
+      var cx2 = x2 - (x2>=x1? dx : -dx);
+      var dirMany = cx1 >= x1 ? 1 : -1;   // hướng ra khỏi bảng nguồn (đầu "nhiều")
+      var dirOne = cx2 >= x2 ? 1 : -1;    // hướng ra khỏi bảng đích (đầu "một")
+      var isOptional = row.classList.contains('optional');
+
+      var marks = [];
+
+      var many = document.createElementNS(svgns,'path');
+      many.setAttribute('d', crowsFootPath(x1,y1,dirMany));
+      many.setAttribute('class','cardinality');
+      svg.appendChild(many);
+      marks.push(many);
+
+      var one = document.createElementNS(svgns,'path');
+      one.setAttribute('d', oneEndPath(x2,y2,dirOne,isOptional));
+      one.setAttribute('class','cardinality');
+      svg.appendChild(one);
+      marks.push(one);
+
+      if(isOptional){
+        var circle = document.createElementNS(svgns,'circle');
+        circle.setAttribute('cx', x2+dirOne*11);
+        circle.setAttribute('cy', y2);
+        circle.setAttribute('r', 4);
+        circle.setAttribute('class','cardinality-circle');
+        svg.appendChild(circle);
+        marks.push(circle);
+      }
+
+      relations.push({
+        fromTable: row.getAttribute('data-table'),
+        fromField: row.getAttribute('data-field'),
+        toTable: targetTable,
+        toField: targetField,
+        sourceRow: row,
+        targetRow: targetRow,
+        path: path,
+        marks: marks
+      });
+    });
+  }
+
+  function clearActive(){
+    canvas.classList.remove('dim-mode');
+    canvas.querySelectorAll('.active').forEach(function(el){ el.classList.remove('active'); });
+  }
+
+  function activate(rels){
+    canvas.classList.add('dim-mode');
+    canvas.querySelectorAll('.active').forEach(function(el){ el.classList.remove('active'); });
+    var tables = {};
+    rels.forEach(function(r){
+      r.path.classList.add('active');
+      r.marks.forEach(function(m){ m.classList.add('active'); });
+      r.sourceRow.classList.add('active');
+      r.targetRow.classList.add('active');
+      tables[r.fromTable] = true;
+      tables[r.toTable] = true;
+    });
+    Object.keys(tables).forEach(function(t){
+      var card = canvas.querySelector('.table-card[data-table="'+t+'"]');
+      if(card) card.classList.add('active');
+    });
+  }
+
+  function relsForTable(name){
+    return relations.filter(function(r){ return r.fromTable===name || r.toTable===name; });
+  }
+  function relForField(row){
+    return relations.filter(function(r){ return r.sourceRow===row; });
+  }
+
+  canvas.addEventListener('mouseover', function(e){
+    var fieldRow = e.target.closest('.field-row.fk');
+    var card = e.target.closest('.table-card');
+    if(fieldRow){ activate(relForField(fieldRow)); }
+    else if(card){ activate(relsForTable(card.getAttribute('data-table'))); }
+  });
+  canvas.addEventListener('mouseout', function(e){
+    if(!e.relatedTarget || !canvas.contains(e.relatedTarget)){ clearActive(); }
+  });
+  canvas.addEventListener('focusin', function(e){
+    var fieldRow = e.target.closest('.field-row.fk');
+    var card = e.target.closest('.table-card');
+    if(fieldRow){ activate(relForField(fieldRow)); }
+    else if(card){ activate(relsForTable(card.getAttribute('data-table'))); }
+  });
+  canvas.addEventListener('focusout', function(e){
+    if(!e.relatedTarget || !canvas.contains(e.relatedTarget)){ clearActive(); }
+  });
+
+  canvas.addEventListener('click', function(e){
+    var btn = e.target.closest('.jump');
+    if(!btn) return;
+    var targetTable = btn.getAttribute('data-target-table');
+    var card = canvas.querySelector('.table-card[data-table="'+targetTable+'"]');
+    if(!card) return;
+    card.scrollIntoView({behavior: reduceMotion? 'auto':'smooth', block:'center', inline:'center'});
+    card.classList.remove('pulse');
+    void card.offsetWidth;
+    card.classList.add('pulse');
+    setTimeout(function(){ card.classList.remove('pulse'); }, 950);
+  });
+
+  var raf;
+  window.addEventListener('resize', function(){
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(layout);
+  });
+
+  layout();
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(layout);
+  }
+})();
+</script>

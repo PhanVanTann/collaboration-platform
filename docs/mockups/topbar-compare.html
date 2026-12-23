@@ -1,0 +1,243 @@
+<title>So Sánh Topbar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter", Georgia, "Times New Roman", serif;
+    color:var(--ink);
+    background:var(--bg);
+    min-height:100vh;
+    padding:32px 28px 60px;
+  }
+  .display{font-family:"Rubik Mono One", "Segoe UI", system-ui, sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .intro{max-width:70ch;margin:0 0 36px;}
+  .intro h1{font-size:19px;margin:0 0 8px;text-wrap:balance;}
+  .intro p{font-size:13.5px;color:var(--ink-dim);margin:0;line-height:1.6;}
+
+  .demo{max-width:900px;margin:0 auto 52px;}
+  .demo-label{
+    font-family:"JetBrains Mono", monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+    margin:0 0 10px;
+  }
+  .demo-note{font-size:12.5px;color:var(--ink-dim);margin:10px 2px 0;line-height:1.55;}
+
+  .bevel{
+    background:var(--panel);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+
+  .nav-item{
+    font-family:"JetBrains Mono", monospace;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+  .nav-item.active{color:var(--ink);}
+  .cta{
+    font-family:"JetBrains Mono", monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:9px 14px;
+    background:var(--accent);
+    color:var(--accent-ink);
+    border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+
+  /* ---------- V1: cartridge tabs ---------- */
+  .v1-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 22px;
+    position:relative;
+    overflow:visible;
+  }
+  .v1-wordmark{font-size:18px;color:var(--ink);white-space:nowrap;}
+  .v1-tabs{display:flex;align-items:flex-end;gap:6px;margin-left:24px;}
+  .v1-tab{
+    padding:9px 14px 16px;
+    background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+    transform:translateY(10px);
+  }
+  .v1-tab.active{
+    background:var(--accent);
+    border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);
+    transform:translateY(16px);
+    z-index:2;
+  }
+  .v1-tab.active .nav-item{color:var(--accent-ink);}
+  .v1-right{display:flex;gap:16px;align-items:center;flex:0 0 auto;}
+
+  /* ---------- V2: hanging wooden sign ---------- */
+  .v2-wrap{padding-top:22px;}
+  .v2-sign-row{position:relative;display:flex;justify-content:center;height:34px;}
+  .v2-rope{position:absolute;top:0;width:2px;height:22px;background:var(--panel-lo);}
+  .v2-plaque{
+    position:relative;
+    background:var(--panel);
+    border:3px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+    padding:9px 24px;
+    transform:rotate(-0.6deg);
+    font-size:17px;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+  .v2-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:13px 22px;margin-top:10px;
+  }
+  .v2-nav{display:flex;gap:20px;}
+
+  /* ---------- V3: character HUD ---------- */
+  .v3-top{display:flex;align-items:center;gap:14px;padding:14px 22px;}
+  .v3-avatar{
+    width:40px;height:40px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;font-weight:600;color:#fff;
+    background:var(--accent-lo);
+    border:2px solid var(--panel-lo);
+  }
+  .v3-info{flex:1;min-width:0;}
+  .v3-name{font-size:13px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .v3-name b{font-weight:700;}
+  .v3-track{height:9px;background:var(--panel-hi);border:1px solid var(--panel-lo);}
+  .v3-fill{height:100%;width:68%;background:var(--accent);}
+  .v3-pct{font-size:10.5px;color:var(--ink-dim);white-space:nowrap;}
+  .v3-bottom{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 22px;border-top:1px dashed var(--panel-lo);
+  }
+  .v3-nav{display:flex;gap:18px;}
+
+  /* ---------- V4: RPG dialogue box ---------- */
+  .v4-outer{padding:6px;background:var(--panel);border:2px solid var(--panel-lo);position:relative;}
+  .v4-inner{
+    border:1px solid var(--panel-lo);
+    padding:14px 22px;
+    display:flex;flex-direction:column;gap:8px;
+    background:var(--panel);
+  }
+  .v4-word{font-size:16px;color:var(--ink);}
+  .v4-row{display:flex;align-items:center;justify-content:space-between;}
+  .v4-nav{display:flex;gap:18px;}
+  .v4-notch{position:absolute;width:0;height:0;border-style:solid;}
+  .v4-notch.tl{top:-1px;left:20px;border-width:0 6px 6px 6px;border-color:transparent transparent var(--panel-lo) transparent;}
+  .v4-notch.br{bottom:-1px;right:20px;border-width:6px 6px 0 6px;border-color:var(--panel-lo) transparent transparent transparent;}
+</style>
+
+<div class="app">
+  <div class="intro">
+    <h1 class="display" style="font-size:16px;">4 KIỂU TOPBAR</h1>
+    <p>Cùng nội dung — wordmark "Bảng Ghép Đội", 3 mục điều hướng, nút đăng nhiệm vụ — dựng theo 4 cơ chế khác nhau để so sánh trực tiếp. Màu/font giữ nguyên bộ nhận diện đã chốt.</p>
+  </div>
+
+  <div class="demo">
+    <p class="demo-label">1 · Tab băng game</p>
+    <div class="v1-bar bevel">
+      <span class="v1-wordmark display">BẢNG GHÉP ĐỘI</span>
+      <div class="v1-tabs">
+        <div class="v1-tab active"><span class="nav-item active">Nhiệm vụ</span></div>
+        <div class="v1-tab"><span class="nav-item">Thành viên</span></div>
+        <div class="v1-tab"><span class="nav-item">Hồ sơ</span></div>
+      </div>
+      <div class="v1-right"><button class="cta">+ Đăng nhiệm vụ</button></div>
+    </div>
+    <p class="demo-note">Tab đang chọn được "cắm" nhô ra khỏi thanh — đúng kỹ thuật bevel đang dùng, không cần thêm chi tiết đồ hoạ nào khác.</p>
+  </div>
+
+  <div class="demo">
+    <p class="demo-label">2 · Bảng hiệu gỗ treo</p>
+    <div class="v2-wrap">
+      <div class="v2-sign-row">
+        <span class="v2-rope" style="left:calc(50% - 86px);"></span>
+        <span class="v2-rope" style="left:calc(50% + 84px);"></span>
+        <div class="v2-plaque display">BẢNG GHÉP ĐỘI</div>
+      </div>
+      <div class="v2-bar bevel">
+        <div class="v2-nav">
+          <span class="nav-item active">Nhiệm vụ</span>
+          <span class="nav-item">Thành viên</span>
+          <span class="nav-item">Hồ sơ</span>
+        </div>
+        <button class="cta">+ Đăng nhiệm vụ</button>
+      </div>
+    </div>
+    <p class="demo-note">Logo tách riêng thành tấm biển hơi lệch (xoay -0.6°), treo bằng 2 sợi dây — đậm chất fantasy nhưng vẫn chỉ dùng CSS thuần.</p>
+  </div>
+
+  <div class="demo">
+    <p class="demo-label">3 · Thanh HUD nhân vật</p>
+    <div class="bevel">
+      <div class="v3-top">
+        <div class="v3-avatar">M</div>
+        <div class="v3-info">
+          <div class="v3-name"><b>Minh Anh</b> &nbsp;·&nbsp; Lv.4 Người cộng tác</div>
+          <div class="v3-track"><div class="v3-fill"></div></div>
+        </div>
+        <span class="v3-pct hud">Uy tín 68%</span>
+      </div>
+      <div class="v3-bottom">
+        <div class="v3-nav">
+          <span class="nav-item active">Nhiệm vụ</span>
+          <span class="nav-item">Thành viên</span>
+          <span class="nav-item">Hồ sơ</span>
+        </div>
+        <button class="cta">+ Đăng nhiệm vụ</button>
+      </div>
+    </div>
+    <p class="demo-note">Thanh "uy tín" gắn với dữ liệu Review thật (không phải trang trí) — đổi lại chiếm nhiều chỗ dọc hơn 2 kiểu trên.</p>
+  </div>
+
+  <div class="demo">
+    <p class="demo-label">4 · Hộp thoại RPG</p>
+    <div class="v4-outer">
+      <span class="v4-notch tl"></span>
+      <span class="v4-notch br"></span>
+      <div class="v4-inner">
+        <span class="v4-word display">BẢNG GHÉP ĐỘI</span>
+        <div class="v4-row">
+          <div class="v4-nav">
+            <span class="nav-item active">Nhiệm vụ</span>
+            <span class="nav-item">Thành viên</span>
+            <span class="nav-item">Hồ sơ</span>
+          </div>
+          <button class="cta">+ Đăng nhiệm vụ</button>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note">Viền kép + mấu nhọn 2 góc gợi khung hội thoại RPG rõ nhất, nhưng cũng dễ liên tưởng đến textbox thoại nhân vật nếu lạm dụng.</p>
+  </div>
+</div>

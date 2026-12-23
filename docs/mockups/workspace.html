@@ -1,0 +1,577 @@
+<title>Phòng Tổ Đội</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --urgent:#AE4530;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .topbar-right{display:flex;align-items:center;gap:14px;flex:0 0 auto;}
+
+  /* ---------- Chat icon ---------- */
+  .chat-icon-btn{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    width:40px;height:40px;cursor:pointer;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .chat-icon-btn:active{box-shadow:inset 1px 1px 0 var(--panel-lo), inset -1px -1px 0 var(--panel-hi);}
+  .chat-icon-btn svg{width:20px;height:20px;display:block;}
+  .unread-badge{
+    position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;
+    display:flex;align-items:center;justify-content:center;padding:0 4px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    color:var(--panel-hi);background:var(--urgent);
+    border:2px solid var(--panel);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .unread-badge{animation:badgePulse 2.4s ease-in-out infinite;}
+  }
+  @keyframes badgePulse{
+    0%,88%,100%{transform:scale(1);}
+    92%{transform:scale(1.18);}
+    96%{transform:scale(0.96);}
+  }
+
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.block{width:100%;text-align:center;}
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+
+  /* ---------- Crumbs + header ---------- */
+  .crumbs{
+    font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);
+    padding:22px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  }
+  .crumbs a{text-decoration:none;}
+  .crumbs a:hover{text-decoration:underline;}
+
+  .room-head{padding:22px 26px;margin:14px 0 22px;position:relative;overflow:hidden;}
+  .room-head::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:9px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--accent-lo) 0 7px, var(--accent) 7px 14px);
+    border-bottom:2px solid var(--accent-lo);
+  }
+  .room-inner{padding-top:12px;}
+  .badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;}
+  .type-badge{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    color:var(--ink-dim);background:var(--panel-hi);border:1px solid var(--panel-lo);
+  }
+  .status-seal{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+  .room-head h1{font-size:clamp(19px,2.8vw,26px);line-height:1.3;margin:0 0 10px;font-weight:800;text-wrap:balance;}
+  .meta-row{
+    display:flex;gap:16px;flex-wrap:wrap;align-items:center;
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);
+  }
+  .meta-row .urgent{color:var(--urgent);font-weight:600;}
+
+  /* ---------- Layout ---------- */
+  .layout{display:flex;gap:24px;align-items:flex-start;padding-bottom:50px;}
+  .main-col{flex:1;min-width:0;}
+  .side-col{width:280px;flex:0 0 280px;display:flex;flex-direction:column;gap:16px;}
+  @media (max-width:900px){
+    .layout{flex-direction:column-reverse;}
+    .side-col{width:100%;flex:1 1 auto;}
+  }
+
+  .card{padding:18px 20px;position:relative;}
+  .card::before, .card::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .card-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 14px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;position:relative;
+  }
+  .card-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;background:var(--accent-lo);
+  }
+  .card-title .count{font-size:10.5px;color:var(--ink-dim);letter-spacing:0;}
+
+  /* ---------- Chat panel ---------- */
+  .chat-panel{display:flex;flex-direction:column;padding:0;position:relative;}
+  .chat-panel::before, .chat-panel::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;z-index:2;
+    border-color:var(--accent-lo);
+  }
+  .chat-panel::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .chat-panel::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+
+  .chat-head{
+    padding:14px 20px;border-bottom:2px solid var(--panel-lo);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .chat-head h2{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;margin:0;
+  }
+  .online-now{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);
+    display:flex;align-items:center;gap:6px;
+  }
+  .dot-on{width:8px;height:8px;background:var(--open);border:1px solid var(--panel-lo);flex:0 0 auto;}
+
+  .chat-log{
+    padding:18px 20px;display:flex;flex-direction:column;gap:14px;
+    height:430px;overflow-y:auto;
+  }
+  .day-divider{
+    display:flex;align-items:center;gap:10px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:0.07em;
+    text-transform:uppercase;color:var(--ink-dim);
+  }
+  .day-divider::before, .day-divider::after{
+    content:"";flex:1;height:2px;background:var(--panel-lo);opacity:0.55;
+  }
+
+  .msg{display:flex;gap:10px;align-items:flex-start;}
+  .msg.mine{flex-direction:row-reverse;}
+  .avatar{
+    width:30px;height:30px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);
+  }
+  .avatar.sm{width:26px;height:26px;font-size:11px;}
+  .msg-body{max-width:72%;display:flex;flex-direction:column;gap:4px;}
+  .msg.mine .msg-body{align-items:flex-end;}
+  .msg-meta{
+    font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);
+    display:flex;gap:7px;align-items:baseline;
+  }
+  .msg-bubble{
+    padding:10px 13px;font-size:13.5px;line-height:1.6;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .msg.mine .msg-bubble{
+    background:var(--accent);color:var(--accent-ink);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);
+  }
+  .msg-bubble p{margin:0;}
+  .msg-bubble p + p{margin-top:8px;}
+  @media (prefers-reduced-motion: no-preference){
+    .msg{animation:msgIn .3s ease-out backwards;}
+    @keyframes msgIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  }
+
+  .typing{display:flex;gap:10px;align-items:center;}
+  .typing-text{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);}
+  .typing-dots{display:flex;gap:3px;}
+  .typing-dots span{width:5px;height:5px;background:var(--ink-dim);display:block;}
+  @media (prefers-reduced-motion: no-preference){
+    .typing-dots span{animation:dotJump 1.2s ease-in-out infinite;}
+    .typing-dots span:nth-child(2){animation-delay:.15s;}
+    .typing-dots span:nth-child(3){animation-delay:.3s;}
+    @keyframes dotJump{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-4px);}}
+  }
+
+  .chat-compose{
+    padding:14px 20px;border-top:2px solid var(--panel-lo);
+    display:flex;gap:10px;align-items:flex-end;
+  }
+  .chat-input{
+    flex:1;padding:11px 13px;font-family:"Bitter",Georgia,serif;font-size:13.5px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+    resize:none;min-height:44px;max-height:120px;line-height:1.5;
+  }
+  .chat-input::placeholder{color:var(--ink-dim);opacity:0.7;}
+  .send-btn{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:12px 16px;cursor:pointer;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    white-space:nowrap;
+  }
+  .send-btn:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+
+  /* ---------- Member list ---------- */
+  .member-list{display:flex;flex-direction:column;gap:12px;}
+  .member-row{display:flex;align-items:center;gap:10px;}
+  .member-info{flex:1;min-width:0;}
+  .member-name{font-size:13px;font-weight:600;margin:0 0 2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .member-role{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);}
+  .owner-pin{
+    font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:2px 5px;
+    color:var(--accent-ink);background:var(--accent);border:1px solid var(--accent-lo);
+  }
+  .presence{
+    width:8px;height:8px;flex:0 0 auto;border:1px solid var(--panel-lo);
+    background:var(--panel-lo);
+  }
+  .presence.on{background:var(--open);}
+
+  .slot-open{
+    padding:11px 13px;border:2px dashed var(--panel-lo);
+    background:repeating-linear-gradient(45deg,
+      rgba(232,167,100,0.12) 0 6px, transparent 6px 12px);
+    font-size:12.5px;color:var(--ink-dim);line-height:1.5;
+  }
+
+  .facts{list-style:none;margin:0;padding:0;}
+  .facts li{
+    display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+    padding:9px 0;border-top:1px dashed var(--panel-lo);font-size:12.5px;
+  }
+  .facts li:first-child{border-top:none;padding-top:0;}
+  .facts .fact-val{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);text-align:right;}
+
+  .side-actions{display:flex;flex-direction:column;gap:9px;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab active" href="#">Nhóm của tôi</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <div class="topbar-right">
+      <button class="chat-icon-btn" aria-label="Tin nhắn — 3 tin chưa đọc">
+        <svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+          <rect x="2" y="3" width="20" height="14" fill="var(--accent)"/>
+          <rect x="2" y="3" width="20" height="2" fill="var(--accent-lo)"/>
+          <rect x="2" y="15" width="20" height="2" fill="var(--accent-lo)"/>
+          <rect x="0" y="5" width="2" height="10" fill="var(--accent-lo)"/>
+          <rect x="22" y="5" width="2" height="10" fill="var(--accent-lo)"/>
+          <rect x="5" y="17" width="5" height="3" fill="var(--accent)"/>
+          <rect x="5" y="20" width="3" height="2" fill="var(--accent)"/>
+          <rect x="5" y="19" width="5" height="2" fill="var(--accent-lo)"/>
+          <rect x="6" y="8" width="12" height="2" fill="var(--accent-ink)"/>
+          <rect x="6" y="12" width="7" height="2" fill="var(--accent-ink)"/>
+        </svg>
+        <span class="unread-badge hud">3</span>
+      </button>
+      <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <nav class="crumbs">
+      <a href="#">Nhóm của tôi</a>
+      <span>›</span>
+      <span>Website quản lý thư viện trường</span>
+    </nav>
+
+    <section class="room-head bevel">
+      <div class="room-inner">
+        <div class="badge-row">
+          <span class="type-badge">Đồ án môn học</span>
+          <span class="status-seal">Đang tuyển</span>
+        </div>
+        <h1>Website quản lý thư viện trường</h1>
+        <div class="meta-row">
+          <span>3/4 thành viên</span>
+          <span>·</span>
+          <span>Bắt đầu 5 ngày trước</span>
+          <span>·</span>
+          <span class="deadline" data-deadline="2027-01-05"></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <main class="main-col">
+        <section class="chat-panel bevel">
+          <div class="chat-head">
+            <h2>Phòng trò chuyện của nhóm</h2>
+            <span class="online-now"><span class="dot-on"></span>2 người đang online</span>
+          </div>
+
+          <div class="chat-log" id="chatLog">
+            <div class="day-divider">Hôm qua</div>
+
+            <div class="msg">
+              <span class="avatar" style="--av:#4C7A3B">G</span>
+              <div class="msg-body">
+                <span class="msg-meta"><strong>Gia Bảo</strong><span>20:14</span></span>
+                <div class="msg-bubble"><p>Mình vừa đẩy bản phác màn hình mượn sách lên Figma rồi nhé. Phần danh sách chờ mình để tạm dạng bảng, ai thấy khó dùng thì nói mình sửa.</p></div>
+              </div>
+            </div>
+
+            <div class="msg mine">
+              <span class="avatar" style="--av:#B9793A">M</span>
+              <div class="msg-body">
+                <span class="msg-meta"><span>20:31</span><strong>Bạn</strong></span>
+                <div class="msg-bubble"><p>Xem rồi, bảng ổn đấy. Mình sẽ làm API danh sách chờ theo đúng cột trong bản phác để khỏi sửa tới lui.</p></div>
+              </div>
+            </div>
+
+            <div class="day-divider">Hôm nay</div>
+
+            <div class="msg">
+              <span class="avatar" style="--av:#5A6B8C">A</span>
+              <div class="msg-body">
+                <span class="msg-meta"><strong>Anh Tuấn</strong><span>09:02</span></span>
+                <div class="msg-bubble"><p>Chào cả nhóm, mình mới tham gia hôm qua. Mình nhận phần nhắc hạn trả qua email nhé?</p></div>
+              </div>
+            </div>
+
+            <div class="msg mine">
+              <span class="avatar" style="--av:#B9793A">M</span>
+              <div class="msg-body">
+                <span class="msg-meta"><span>09:08</span><strong>Bạn</strong></span>
+                <div class="msg-bubble"><p>Chào Tuấn, được luôn. Phần đó chưa ai đụng vào.</p><p>Mình để sẵn hàng đợi gửi mail trong Redis rồi, bạn chỉ cần viết phần soạn nội dung và lịch gửi thôi.</p></div>
+              </div>
+            </div>
+
+            <div class="msg">
+              <span class="avatar" style="--av:#5A6B8C">A</span>
+              <div class="msg-body">
+                <span class="msg-meta"><strong>Anh Tuấn</strong><span>09:15</span></span>
+                <div class="msg-bubble"><p>Ok mình xem qua hàng đợi trước, tối nay báo lại tiến độ.</p></div>
+              </div>
+            </div>
+
+            <div class="msg">
+              <span class="avatar" style="--av:#4C7A3B">G</span>
+              <div class="msg-body">
+                <span class="msg-meta"><strong>Gia Bảo</strong><span>10:40</span></span>
+                <div class="msg-bubble"><p>Nhóm mình họp online tối thứ Ba như mọi tuần nha, 20h. Tuần này chốt luôn phần giao diện trang thủ thư.</p></div>
+              </div>
+            </div>
+
+            <div class="typing" id="typingRow">
+              <span class="avatar sm" style="--av:#4C7A3B">G</span>
+              <span class="typing-text">Gia Bảo đang soạn tin</span>
+              <span class="typing-dots"><span></span><span></span><span></span></span>
+            </div>
+          </div>
+
+          <form class="chat-compose" id="composeForm">
+            <textarea class="chat-input" id="chatInput" rows="1"
+              placeholder="Nhắn cho nhóm… (Enter để gửi, Shift+Enter xuống dòng)"
+              aria-label="Nội dung tin nhắn"></textarea>
+            <button type="submit" class="send-btn">Gửi</button>
+          </form>
+        </section>
+      </main>
+
+      <aside class="side-col">
+        <div class="card bevel">
+          <h2 class="card-title">Thành viên <span class="count hud">3/4</span></h2>
+          <div class="member-list">
+            <div class="member-row">
+              <span class="avatar sm" style="--av:#B9793A">M</span>
+              <div class="member-info">
+                <p class="member-name">Minh Anh <span class="owner-pin">Chủ</span></p>
+                <span class="member-role">Backend Developer</span>
+              </div>
+              <span class="presence on" title="Đang online"></span>
+            </div>
+            <div class="member-row">
+              <span class="avatar sm" style="--av:#4C7A3B">G</span>
+              <div class="member-info">
+                <p class="member-name">Gia Bảo</p>
+                <span class="member-role">UI/UX Designer</span>
+              </div>
+              <span class="presence on" title="Đang online"></span>
+            </div>
+            <div class="member-row">
+              <span class="avatar sm" style="--av:#5A6B8C">A</span>
+              <div class="member-info">
+                <p class="member-name">Anh Tuấn</p>
+                <span class="member-role">Backend Developer</span>
+              </div>
+              <span class="presence" title="Ngoại tuyến"></span>
+            </div>
+          </div>
+          <div class="slot-open" style="margin-top:12px;">
+            Còn trống 1 chỗ <strong>Frontend Developer</strong> — đang có 2 yêu cầu chờ duyệt.
+          </div>
+          <a class="cta ghost small block" href="#" style="margin-top:12px;">Xem yêu cầu tham gia</a>
+        </div>
+
+        <div class="card bevel">
+          <h2 class="card-title">Thao tác nhanh</h2>
+          <div class="side-actions">
+            <a class="cta ghost small block" href="#">Mở trang dự án công khai</a>
+            <a class="cta ghost small block" href="#">Chỉnh sửa thông tin nhóm</a>
+            <a class="cta ghost small block" href="#">Đánh dấu hoàn thành</a>
+          </div>
+        </div>
+
+        <div class="card bevel">
+          <h2 class="card-title">Thông tin nhóm</h2>
+          <ul class="facts">
+            <li><span>Loại dự án</span><span class="fact-val">Đồ án môn học</span></li>
+            <li><span>Hạn chót</span><span class="fact-val" data-deadline-date="2027-01-05"></span></li>
+            <li><span>Tin nhắn</span><span class="fact-val">148</span></li>
+            <li><span>Họp định kỳ</span><span class="fact-val">Thứ Ba · 20h</span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var MS_DAY = 86400000;
+  var now = new Date();
+
+  document.querySelectorAll('[data-deadline]').forEach(function(el){
+    var raw = el.getAttribute('data-deadline');
+    if(!raw){ el.textContent = 'Không giới hạn thời gian'; return; }
+    var diff = Math.ceil((new Date(raw + 'T23:59:59') - now) / MS_DAY);
+    if(diff < 0){ el.textContent = 'Đã hết hạn'; el.classList.add('urgent'); }
+    else if(diff === 0){ el.textContent = 'Hết hạn hôm nay'; el.classList.add('urgent'); }
+    else {
+      el.textContent = 'Còn ' + diff + ' ngày';
+      if(diff <= 3) el.classList.add('urgent');
+    }
+  });
+
+  document.querySelectorAll('[data-deadline-date]').forEach(function(el){
+    var d = new Date(el.getAttribute('data-deadline-date') + 'T00:00:00');
+    el.textContent = String(d.getDate()).padStart(2,'0') + '/' +
+      String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+  });
+
+  /* ---- khung chat: cuộn xuống cuối, gửi tin, ô nhập tự giãn ---- */
+  var log = document.getElementById('chatLog');
+  var form = document.getElementById('composeForm');
+  var input = document.getElementById('chatInput');
+  var typingRow = document.getElementById('typingRow');
+
+  function toBottom(){ log.scrollTop = log.scrollHeight; }
+  toBottom();
+
+  function autoGrow(){
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  }
+  input.addEventListener('input', autoGrow);
+
+  function send(){
+    var text = input.value.trim();
+    if(!text) return;
+
+    var msg = document.createElement('div');
+    msg.className = 'msg mine';
+
+    var av = document.createElement('span');
+    av.className = 'avatar';
+    av.style.setProperty('--av', '#B9793A');
+    av.textContent = 'M';
+
+    var body = document.createElement('div');
+    body.className = 'msg-body';
+
+    var meta = document.createElement('span');
+    meta.className = 'msg-meta';
+    var t = new Date();
+    meta.innerHTML = '<span>' + String(t.getHours()).padStart(2,'0') + ':' +
+      String(t.getMinutes()).padStart(2,'0') + '</span><strong>Bạn</strong>';
+
+    var bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    text.split(/\n{2,}/).forEach(function(para){
+      var p = document.createElement('p');
+      p.textContent = para;
+      bubble.appendChild(p);
+    });
+
+    body.appendChild(meta);
+    body.appendChild(bubble);
+    msg.appendChild(av);
+    msg.appendChild(body);
+    log.insertBefore(msg, typingRow);
+
+    input.value = '';
+    autoGrow();
+    toBottom();
+  }
+
+  form.addEventListener('submit', function(e){ e.preventDefault(); send(); });
+  input.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+})();
+</script>
