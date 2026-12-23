@@ -1,6 +1,6 @@
 # Sơ đồ quan hệ dữ liệu (ERD)
 
-Sơ đồ Mermaid dưới đây phản ánh đúng 18 bảng / 26 khóa ngoại đã chốt trong [`database-schema.md`](./database-schema.md) — xem file đó để đọc mô tả chi tiết từng trường. GitHub/GitLab tự render được khối ```mermaid``` này thành hình khi xem file trên web.
+Sơ đồ Mermaid dưới đây phản ánh đúng 20 bảng / 29 khóa ngoại đã chốt trong [`database-schema.md`](./database-schema.md) — xem file đó để đọc mô tả chi tiết từng trường. GitHub/GitLab tự render được khối ```mermaid``` này thành hình khi xem file trên web.
 
 Ký hiệu cardinality (crow's foot, chuẩn ERD):
 - `||` một và chỉ một (bắt buộc)
@@ -33,7 +33,10 @@ erDiagram
     User ||--o{ ProjectMember : ""
     ProjectRole |o--o{ ProjectMember : ""
 
-    Project ||--o{ Message : ""
+    Project |o--o| Conversation : "phòng chat nhóm"
+    Conversation ||--o{ ConversationParticipant : ""
+    User ||--o{ ConversationParticipant : ""
+    Conversation ||--o{ Message : ""
     User ||--o{ Message : sends
 
     Project ||--o{ Review : ""
@@ -154,9 +157,23 @@ erDiagram
         datetime leftAt
     }
 
+    Conversation {
+        uuid id PK
+        string type "DIRECT | PROJECT"
+        uuid projectId FK "null nếu nhắn riêng"
+        datetime createdAt
+    }
+
+    ConversationParticipant {
+        uuid conversationId PK, FK
+        uuid userId PK, FK
+        datetime joinedAt
+        datetime lastReadAt "null = chưa đọc"
+    }
+
     Message {
         uuid id PK
-        uuid projectId FK
+        uuid conversationId FK
         uuid senderId FK
         string content
         datetime createdAt

@@ -1,6 +1,6 @@
 # Đặc tả cơ sở dữ liệu — Nền tảng kết nối dự án
 
-Phạm vi: nền tảng mở (không giới hạn sinh viên) để đăng dự án, tìm người cộng tác, trao đổi trong nhóm, hỏi-đáp công khai và đánh giá sau hợp tác. 18 bảng, 26 khóa ngoại. Xem sơ đồ trực quan tại artifact "Sơ Đồ Quan Hệ Dữ Liệu".
+Phạm vi: nền tảng mở (không giới hạn sinh viên) để đăng dự án, tìm người cộng tác, nhắn tin (chat nhóm và nhắn riêng), hỏi-đáp công khai và đánh giá sau hợp tác. 20 bảng, 29 khóa ngoại. Xem sơ đồ trực quan tại artifact "Sơ Đồ Quan Hệ Dữ Liệu".
 
 Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho phép null; `PK` = khóa chính, `FK` = khóa ngoại, `U` = ràng buộc unique.
 
@@ -24,7 +24,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 | createdAt | datetime | | |
 | updatedAt | datetime | | |
 
-**Quan hệ:** 1 User sở hữu nhiều Project, tham gia nhiều ProjectMember, gửi nhiều JoinRequest/Message/ProjectQuestion/ProjectAnswer, viết/nhận nhiều Review, có nhiều Skill (qua UserSkill) và nhiều Role (qua UserRole).
+**Quan hệ:** 1 User sở hữu nhiều Project, tham gia nhiều ProjectMember, tham gia nhiều Conversation (qua ConversationParticipant), gửi nhiều JoinRequest/Message/ProjectQuestion/ProjectAnswer, viết/nhận nhiều Review, có nhiều Skill (qua UserSkill) và nhiều Role (qua UserRole).
 
 ---
 
@@ -113,7 +113,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ## 8. Project
 
-**Mục đích:** Bảng trung tâm của toàn hệ thống — đại diện cho **một dự án được đăng lên để tìm người cộng tác**. Về UI, mỗi Project là một "post" hiển thị trên trang browse/feed. Mọi bảng khác (role cần tuyển, join request, thành viên, chat, review, hỏi-đáp) đều bám theo Project.
+**Mục đích:** Bảng trung tâm của toàn hệ thống — đại diện cho **một dự án được đăng lên để tìm người cộng tác**. Về UI, mỗi Project là một "post" hiển thị trên trang browse/feed. Mọi bảng khác (role cần tuyển, join request, thành viên, phòng chat, review, hỏi-đáp) đều bám theo Project.
 
 | Trường | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 | createdAt | datetime | | |
 | updatedAt | datetime | | |
 
-**Quan hệ:** thuộc về 1 User (owner); có nhiều ProjectTag, ProjectRole, JoinRequest, ProjectMember, Message, Review, ProjectQuestion.
+**Quan hệ:** thuộc về 1 User (owner); có nhiều ProjectTag, ProjectRole, JoinRequest, ProjectMember, Review, ProjectQuestion; và 1 Conversation loại PROJECT (phòng chat nhóm).
 
 ---
 
@@ -227,21 +227,56 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ---
 
-## 15. Message
+## 15. Conversation
 
-**Mục đích:** Chat nhóm riêng tư của từng Project — chỉ thành viên dự án mới thấy, dùng để làm việc nội bộ (khác với ProjectQuestion/ProjectAnswer là công khai).
+**Mục đích:** Một cuộc hội thoại — gom cả chat nhóm theo dự án lẫn nhắn riêng 1-1 vào chung một mô hình, để chỉ cần một hệ thống tin nhắn (một hộp thư, một cách đếm tin chưa đọc, một giao diện).
 
 | Trường | Kiểu | Ràng buộc | Mô tả |
 |---|---|---|---|
 | id | uuid | PK | |
-| projectId | uuid | FK → Project.id | |
-| senderId | uuid | FK → User.id | |
-| content | text | | |
+| type | enum | DIRECT / PROJECT | DIRECT = nhắn riêng; PROJECT = chat nhóm của dự án |
+| projectId | uuid? | FK → Project.id | Chỉ có giá trị khi `type = PROJECT`; null với nhắn riêng |
 | createdAt | datetime | | |
+
+**Quan hệ:** có nhiều ConversationParticipant và nhiều Message; thuộc về tối đa 1 Project.
+
+**Lưu ý ở tầng service:**
+- Mỗi Project chỉ nên có đúng 1 Conversation loại PROJECT — tạo tự động khi dự án được tạo.
+- Với DIRECT giữa 2 người, trước khi tạo mới phải tìm xem đã tồn tại hội thoại nào có đúng 2 người đó chưa, tránh sinh trùng.
+- Thành viên của chat nhóm phải khớp với `ProjectMember` đang hoạt động (`leftAt IS NULL`).
 
 ---
 
-## 16. Review
+## 16. ConversationParticipant
+
+**Mục đích:** Ai đang ở trong một hội thoại, và họ đã đọc đến đâu. `lastReadAt` là nguồn dữ liệu để tính số tin chưa đọc hiển thị trên biểu tượng chat.
+
+| Trường | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| conversationId | uuid | PK, FK → Conversation.id | |
+| userId | uuid | PK, FK → User.id | |
+| joinedAt | datetime | | |
+| lastReadAt | datetime? | | Null = chưa đọc tin nào. Số tin chưa đọc = đếm Message có `createdAt > lastReadAt` |
+
+**Khoá chính:** composite (conversationId, userId).
+
+---
+
+## 17. Message
+
+**Mục đích:** Một tin nhắn trong hội thoại — dùng chung cho cả chat nhóm dự án và nhắn riêng, phân biệt qua `Conversation.type`. Khác hẳn ProjectQuestion/ProjectAnswer: tin nhắn là riêng tư giữa những người trong hội thoại, còn hỏi đáp là công khai cho mọi người.
+
+| Trường | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | uuid | PK | |
+| conversationId | uuid | FK → Conversation.id | Thay cho `projectId` ở bản thiết kế trước |
+| senderId | uuid | FK → User.id | |
+| content | text | | |
+| createdAt | datetime | | Đánh index cùng `conversationId` để tải lịch sử chat nhanh |
+
+---
+
+## 18. Review
 
 **Mục đích:** Đánh giá qua lại giữa các thành viên sau khi hợp tác trong một Project — tăng uy tín, giảm tài khoản ảo/spam.
 
@@ -259,7 +294,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ---
 
-## 17. ProjectQuestion
+## 19. ProjectQuestion
 
 **Mục đích:** Câu hỏi công khai gắn với một Project — ai cũng xem/hỏi được (không chỉ thành viên), hiển thị ngay dưới mô tả dự án. Mục tiêu: người đang gặp vấn đề hỏi ở đây, cộng đồng rộng hơn vào trả lời, giúp tích luỹ kinh nghiệm — khác hẳn Message (chat riêng tư nội bộ).
 
@@ -277,7 +312,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ---
 
-## 18. ProjectAnswer
+## 20. ProjectAnswer
 
 **Mục đích:** Câu trả lời cho một ProjectQuestion. Tách riêng khỏi Question (không gộp chung 1 bảng tự tham chiếu) để mô hình rõ ràng kiểu Stack Overflow: 1 câu hỏi — nhiều câu trả lời phẳng, không lồng nhiều cấp.
 
