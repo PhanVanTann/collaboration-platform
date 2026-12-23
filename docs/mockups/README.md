@@ -6,15 +6,36 @@ Mục đích: chốt hình ảnh và luồng màn hình trước khi dựng code
 
 ## Danh sách trang
 
+11 trang, phủ hết phạm vi v1.
+
 | File | Trang | Nội dung chính |
 |---|---|---|
 | `auth.html` | Đăng nhập / Đăng ký | Gộp 2 chế độ, chuyển bằng tab; đăng nhập Google + email |
 | `home.html` | Trang chủ | Bố cục nhật báo: măng sét, tin nổi bật, lưới tin phụ, băng nhân vật ghép đội |
 | `quest-board.html` | Bảng nhiệm vụ | Duyệt và lọc dự án đang tuyển |
 | `project-detail.html` | Chi tiết nhiệm vụ | Mô tả, vị trí cần tuyển, hỏi đáp công khai, xin tham gia |
-| `workspace.html` | Phòng tổ đội | Chat nhóm, danh sách thành viên, thông tin nhóm |
+| `apply.html` | Gửi yêu cầu tham gia | Chọn vị trí, viết lời nhắn (tối thiểu 30 ký tự), xem hồ sơ gửi kèm |
+| `post-project.html` | Đăng nhiệm vụ | Biểu mẫu 3 bước, thêm/xoá vị trí cần tuyển, xem trước trực tiếp |
+| `join-requests.html` | Duyệt yêu cầu | Chủ dự án duyệt/từ chối kèm lý do, có hoàn tác, lọc theo trạng thái |
+| `workspace.html` | Phòng tổ đội | Chat nhóm, danh sách thành viên, dropdown tin nhắn trên thanh điều hướng |
 | `inbox.html` | Hộp thư | Gộp nhắn riêng và chat nhóm, lọc theo loại hội thoại |
+| `people.html` | Tìm đồng đội | Duyệt và lọc thành viên theo kỹ năng, trường, ngành, trạng thái |
 | `profile.html` | Phiếu nhân vật | Hồ sơ cá nhân kiểu phiếu RPG: chỉ số, kỹ năng, huy hiệu, đánh giá |
+| `review.html` | Đánh giá đồng đội | Chấm sao, chọn điểm nổi bật, viết nhận xét sau khi dự án xong |
+
+### Luồng chính nối các trang
+
+```
+auth → home → quest-board → project-detail → apply
+                                                ↓ (chủ dự án duyệt)
+                                          join-requests
+                                                ↓
+                              workspace ←→ inbox (nhắn riêng / chat nhóm)
+                                                ↓ (dự án hoàn thành)
+                                             review → profile
+```
+
+Nhánh phụ: `post-project` (tạo dự án mới), `people` → `profile` (tìm người rồi mời vào dự án).
 
 ## File phụ trợ (không phải trang sản phẩm)
 

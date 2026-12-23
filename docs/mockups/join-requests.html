@@ -1,0 +1,610 @@
+<title>Duyệt Yêu Cầu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --open-hi:#6B9C56;
+    --urgent:#AE4530;
+    --urgent-bg:#F3E0D5;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+
+  /* ---------- Page head ---------- */
+  .crumbs{
+    font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);
+    padding:22px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  }
+  .crumbs a{text-decoration:none;}
+  .crumbs a:hover{text-decoration:underline;}
+
+  .page-head{padding:14px 0 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;}
+  .page-head h1{font-size:clamp(20px,2.8vw,26px);margin:0 0 7px;font-weight:800;}
+  .page-head .sub{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);margin:0;}
+
+  /* ---------- Slot summary ---------- */
+  .slots{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px;}
+  .slot-card{
+    flex:1 1 200px;padding:14px 16px;position:relative;
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .slot-card::before{
+    content:"";position:absolute;top:5px;left:5px;width:9px;height:9px;
+    border-top:2px solid var(--accent-lo);border-left:2px solid var(--accent-lo);
+  }
+  .slot-name{font-size:13.5px;font-weight:700;}
+  .slot-meter{display:flex;align-items:center;gap:9px;}
+  .pips{display:flex;gap:4px;}
+  .pip{width:13px;height:13px;border:1px solid var(--panel-lo);background:var(--panel-hi);}
+  .pip.filled{background:var(--accent);border-color:var(--accent-lo);}
+  .slot-text{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);font-variant-numeric:tabular-nums;}
+  .slot-pending{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--accent-lo);}
+  .slot-card.done .slot-name{color:var(--ink-dim);}
+
+  /* ---------- Filter tabs ---------- */
+  .filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+  .filter-tab{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:7px 12px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .filter-tab[aria-selected="true"]{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 1px 1px 0 var(--accent-lo);
+  }
+  .filter-tab .n{opacity:0.75;}
+
+  /* ---------- Request cards ---------- */
+  .req-list{display:flex;flex-direction:column;gap:16px;padding-bottom:56px;}
+  .req{padding:18px 20px;position:relative;}
+  .req::before, .req::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .req::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .req::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  @media (prefers-reduced-motion: no-preference){
+    .req{transition:opacity .25s ease, transform .25s ease;}
+    .req.leaving{opacity:0;transform:translateX(18px);}
+  }
+
+  .req-top{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+  .avatar{
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);flex:0 0 auto;
+  }
+  .avatar.lg{width:46px;height:46px;font-size:18px;}
+  .who{flex:1;min-width:190px;}
+  .who-name{font-size:15.5px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  .who-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);}
+  .stars{color:var(--accent-lo);font-size:12px;letter-spacing:1.5px;}
+  .req-when{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);flex:0 0 auto;}
+
+  .role-wanted{
+    display:inline-flex;align-items:center;gap:7px;margin:13px 0 0;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;padding:5px 9px;
+    color:var(--accent-ink);background:var(--accent);border:1px solid var(--accent-lo);
+  }
+  .role-wanted.any{color:var(--ink-dim);background:var(--panel-hi);border-color:var(--panel-lo);}
+
+  .req-msg{
+    margin:13px 0 0;padding:13px 15px;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+    font-size:13.5px;line-height:1.65;
+  }
+  .req-msg p{margin:0;}
+  .req-msg p + p{margin-top:9px;}
+
+  .skill-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px;}
+  .skill-chip{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:3px 8px;
+    color:var(--ink-dim);background:transparent;border:1px dashed var(--panel-lo);
+  }
+  .skill-chip.match{
+    color:var(--open);background:var(--open-bg);
+    border-style:solid;border-color:currentColor;font-weight:600;
+  }
+
+  .req-actions{
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    margin-top:16px;padding-top:14px;border-top:1px dashed var(--panel-lo);
+  }
+  .btn-approve{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:9px 15px;cursor:pointer;
+    color:#fff;background:var(--open);border:2px solid #3A5E2C;
+    box-shadow:inset 1px 1px 0 var(--open-hi), inset -1px -1px 0 #3A5E2C;
+  }
+  .btn-approve:active{box-shadow:inset 1px 1px 0 #3A5E2C, inset -1px -1px 0 var(--open-hi);}
+  .btn-reject{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:9px 15px;cursor:pointer;
+    color:var(--urgent);background:transparent;border:2px solid var(--urgent);
+    box-shadow:inset 1px 1px 0 rgba(255,255,255,0.4);
+  }
+  .btn-reject:hover{background:var(--urgent-bg);}
+  .link-action{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;text-decoration:none;
+    color:var(--accent-lo);margin-left:auto;
+  }
+  .link-action:hover{text-decoration:underline;}
+
+  /* trạng thái đã xử lý */
+  .verdict{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    margin-top:16px;padding-top:14px;border-top:1px dashed var(--panel-lo);
+    font-family:"JetBrains Mono",monospace;font-size:11px;
+  }
+  .verdict-seal{
+    font-weight:600;letter-spacing:0.05em;text-transform:uppercase;
+    padding:4px 9px;border:1px solid currentColor;
+  }
+  .verdict-seal.ok{color:var(--open);background:var(--open-bg);}
+  .verdict-seal.no{color:var(--urgent);background:var(--urgent-bg);}
+  .verdict-note{color:var(--ink-dim);}
+  .undo{
+    background:none;border:none;padding:0;cursor:pointer;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    color:var(--accent-lo);text-decoration:underline;margin-left:auto;
+  }
+  .undo:hover{color:var(--ink);}
+
+  .empty-note{
+    padding:30px 22px;text-align:center;
+    font-size:13.5px;color:var(--ink-dim);line-height:1.6;
+  }
+
+  /* ---------- hộp xác nhận từ chối ---------- */
+  .reject-box{
+    margin-top:14px;padding:14px 15px;
+    background:var(--urgent-bg);border:2px solid var(--urgent);
+  }
+  .reject-box label{
+    display:block;font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;color:var(--urgent);margin-bottom:7px;
+  }
+  .reject-box textarea{
+    width:100%;padding:10px 12px;font-family:"Bitter",Georgia,serif;font-size:13px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 1px 1px 0 rgba(183,154,102,0.3);
+    resize:vertical;min-height:62px;line-height:1.55;
+  }
+  .reject-box .row{display:flex;gap:9px;justify-content:flex-end;margin-top:11px;flex-wrap:wrap;}
+
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab active" href="#">Nhóm của tôi</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <nav class="crumbs">
+      <a href="#">Nhóm của tôi</a>
+      <span>›</span>
+      <a href="#">Website quản lý thư viện trường</a>
+      <span>›</span>
+      <span>Yêu cầu tham gia</span>
+    </nav>
+
+    <div class="page-head">
+      <div>
+        <h1>Yêu cầu tham gia</h1>
+        <p class="sub" id="pageSub">3 yêu cầu đang chờ · 2 đã xử lý</p>
+      </div>
+      <a class="cta ghost small" href="#">‹ Về phòng tổ đội</a>
+    </div>
+
+    <!-- tình trạng chỗ trống -->
+    <div class="slots">
+      <div class="slot-card bevel">
+        <span class="slot-name">Frontend Developer</span>
+        <div class="slot-meter">
+          <div class="pips"><span class="pip"></span></div>
+          <span class="slot-text">0/1 · còn 1 chỗ</span>
+        </div>
+        <span class="slot-pending">2 người đang chờ duyệt</span>
+      </div>
+      <div class="slot-card bevel">
+        <span class="slot-name">Backend Developer</span>
+        <div class="slot-meter">
+          <div class="pips"><span class="pip filled"></span><span class="pip"></span></div>
+          <span class="slot-text">1/2 · còn 1 chỗ</span>
+        </div>
+        <span class="slot-pending">1 người đang chờ duyệt</span>
+      </div>
+      <div class="slot-card bevel done">
+        <span class="slot-name">UI/UX Designer</span>
+        <div class="slot-meter">
+          <div class="pips"><span class="pip filled"></span></div>
+          <span class="slot-text">1/1 · đã đủ</span>
+        </div>
+        <span class="slot-pending" style="color:var(--ink-dim);">Không nhận thêm</span>
+      </div>
+    </div>
+
+    <div class="filter-row" role="tablist" aria-label="Lọc yêu cầu theo trạng thái">
+      <button class="filter-tab" role="tab" aria-selected="true" data-filter="pending">Đang chờ <span class="n hud" id="nPending">3</span></button>
+      <button class="filter-tab" role="tab" aria-selected="false" data-filter="handled">Đã xử lý <span class="n hud" id="nHandled">2</span></button>
+      <button class="filter-tab" role="tab" aria-selected="false" data-filter="all">Tất cả</button>
+    </div>
+
+    <div class="req-list" id="reqList">
+
+      <!-- ===== yêu cầu 1 ===== -->
+      <article class="req bevel" data-state="pending">
+        <div class="req-top">
+          <span class="avatar lg" style="--av:#4C7A3B">T</span>
+          <div class="who">
+            <p class="who-name">Thanh Tùng <span class="stars">★★★★★</span></p>
+            <span class="who-meta">Lv.5 · CNTT · 4 dự án hoàn thành · phản hồi 92%</span>
+          </div>
+          <span class="req-when">2 giờ trước</span>
+        </div>
+
+        <span class="role-wanted">Xin vào vị trí: Frontend Developer</span>
+
+        <div class="req-msg">
+          <p>Chào bạn, mình thấy nhóm cần Frontend. Mình đã làm 2 đồ án với React, trong đó có một cái cũng là hệ thống quản lý nên quen với kiểu bảng biểu và form nhiều trường.</p>
+          <p>Kỳ này mình học 4 môn, rảnh được khoảng 10 tiếng/tuần. Mình xem bản phác trên Figma rồi, thấy làm theo được. Nếu nhóm cần mình có thể bắt đầu từ cuối tuần này.</p>
+        </div>
+
+        <div class="skill-row">
+          <span class="skill-chip match">React</span>
+          <span class="skill-chip match">TypeScript</span>
+          <span class="skill-chip">Tailwind</span>
+          <span class="skill-chip">Figma</span>
+        </div>
+
+        <div class="req-actions">
+          <button class="btn-approve" data-approve>Duyệt vào nhóm</button>
+          <button class="btn-reject" data-reject>Từ chối</button>
+          <a class="link-action" href="#">Xem hồ sơ đầy đủ</a>
+        </div>
+
+        <div class="reject-box" data-reject-box hidden>
+          <label for="rj1">Lý do từ chối (người gửi sẽ đọc được)</label>
+          <textarea id="rj1" placeholder="vd: Nhóm đã nhận bạn khác cho vị trí này rồi, cảm ơn bạn đã quan tâm nhé."></textarea>
+          <div class="row">
+            <button class="cta ghost small" data-reject-cancel>Huỷ</button>
+            <button class="btn-reject" data-reject-confirm>Gửi &amp; từ chối</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== yêu cầu 2 ===== -->
+      <article class="req bevel" data-state="pending">
+        <div class="req-top">
+          <span class="avatar lg" style="--av:#5A6B8C">P</span>
+          <div class="who">
+            <p class="who-name">Phương Vy <span class="stars">★★★★☆</span></p>
+            <span class="who-meta">Lv.3 · Khoa học máy tính · 2 dự án hoàn thành · phản hồi 78%</span>
+          </div>
+          <span class="req-when">5 giờ trước</span>
+        </div>
+
+        <span class="role-wanted">Xin vào vị trí: Frontend Developer</span>
+
+        <div class="req-msg">
+          <p>Mình chưa làm React bao giờ nhưng đang tự học, muốn kiếm dự án thật để thực hành. Mình chăm và chịu khó hỏi, hứa không bỏ giữa chừng. Nhóm cho mình thử được không?</p>
+        </div>
+
+        <div class="skill-row">
+          <span class="skill-chip">HTML/CSS</span>
+          <span class="skill-chip">JavaScript</span>
+          <span class="skill-chip">Figma</span>
+        </div>
+
+        <div class="req-actions">
+          <button class="btn-approve" data-approve>Duyệt vào nhóm</button>
+          <button class="btn-reject" data-reject>Từ chối</button>
+          <a class="link-action" href="#">Xem hồ sơ đầy đủ</a>
+        </div>
+
+        <div class="reject-box" data-reject-box hidden>
+          <label for="rj2">Lý do từ chối (người gửi sẽ đọc được)</label>
+          <textarea id="rj2" placeholder="Viết lý do ngắn gọn, lịch sự…"></textarea>
+          <div class="row">
+            <button class="cta ghost small" data-reject-cancel>Huỷ</button>
+            <button class="btn-reject" data-reject-confirm>Gửi &amp; từ chối</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== yêu cầu 3 ===== -->
+      <article class="req bevel" data-state="pending">
+        <div class="req-top">
+          <span class="avatar lg" style="--av:#9C3B2A">K</span>
+          <div class="who">
+            <p class="who-name">Khánh Duy <span class="stars">★★★★★</span></p>
+            <span class="who-meta">Lv.6 · Kỹ thuật phần mềm · 5 dự án hoàn thành · phản hồi 96%</span>
+          </div>
+          <span class="req-when">Hôm qua</span>
+        </div>
+
+        <span class="role-wanted">Xin vào vị trí: Backend Developer</span>
+
+        <div class="req-msg">
+          <p>Mình đọc phần mô tả về hàng đợi mượn sách, thấy thú vị. Mình từng làm phần đặt lịch có xử lý tranh chấp tương tự nên hiểu chỗ cần khoá bản ghi.</p>
+          <p>Mình nhận phần thống kê cho thủ thư cũng được nếu nhóm chưa ai làm.</p>
+        </div>
+
+        <div class="skill-row">
+          <span class="skill-chip match">Node.js</span>
+          <span class="skill-chip match">PostgreSQL</span>
+          <span class="skill-chip">Redis</span>
+          <span class="skill-chip">Docker</span>
+        </div>
+
+        <div class="req-actions">
+          <button class="btn-approve" data-approve>Duyệt vào nhóm</button>
+          <button class="btn-reject" data-reject>Từ chối</button>
+          <a class="link-action" href="#">Xem hồ sơ đầy đủ</a>
+        </div>
+
+        <div class="reject-box" data-reject-box hidden>
+          <label for="rj3">Lý do từ chối (người gửi sẽ đọc được)</label>
+          <textarea id="rj3" placeholder="Viết lý do ngắn gọn, lịch sự…"></textarea>
+          <div class="row">
+            <button class="cta ghost small" data-reject-cancel>Huỷ</button>
+            <button class="btn-reject" data-reject-confirm>Gửi &amp; từ chối</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== đã xử lý ===== -->
+      <article class="req bevel" data-state="handled" hidden>
+        <div class="req-top">
+          <span class="avatar lg" style="--av:#5A6B8C">A</span>
+          <div class="who">
+            <p class="who-name">Anh Tuấn <span class="stars">★★★★★</span></p>
+            <span class="who-meta">Lv.4 · Kỹ thuật phần mềm · 3 dự án hoàn thành</span>
+          </div>
+          <span class="req-when">Hôm qua</span>
+        </div>
+        <span class="role-wanted">Xin vào vị trí: Backend Developer</span>
+        <div class="req-msg">
+          <p>Mình nhận phần nhắc hạn trả qua email được không? Mình làm qua cron job và gửi mail rồi.</p>
+        </div>
+        <div class="verdict">
+          <span class="verdict-seal ok">Đã duyệt</span>
+          <span class="verdict-note">Đã vào nhóm · hôm qua</span>
+        </div>
+      </article>
+
+      <article class="req bevel" data-state="handled" hidden>
+        <div class="req-top">
+          <span class="avatar lg" style="--av:#6B4A2F">N</span>
+          <div class="who">
+            <p class="who-name">Ngọc Mai <span class="stars">★★★☆☆</span></p>
+            <span class="who-meta">Lv.2 · Thiết kế đồ hoạ · 1 dự án hoàn thành</span>
+          </div>
+          <span class="req-when">3 ngày trước</span>
+        </div>
+        <span class="role-wanted any">Không chọn vị trí cụ thể</span>
+        <div class="req-msg">
+          <p>Nhóm còn cần người thiết kế không ạ?</p>
+        </div>
+        <div class="verdict">
+          <span class="verdict-seal no">Đã từ chối</span>
+          <span class="verdict-note">Vị trí thiết kế đã đủ người · 3 ngày trước</span>
+        </div>
+      </article>
+
+      <p class="empty-note bevel" id="emptyNote" hidden>Không có yêu cầu nào trong mục này.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var list = document.getElementById('reqList');
+  var emptyNote = document.getElementById('emptyNote');
+  var nPending = document.getElementById('nPending');
+  var nHandled = document.getElementById('nHandled');
+  var pageSub = document.getElementById('pageSub');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var currentFilter = 'pending';
+
+  function reqs(){
+    return Array.prototype.slice.call(list.querySelectorAll('.req'));
+  }
+
+  function applyFilter(){
+    var shown = 0;
+    reqs().forEach(function(r){
+      var match = currentFilter === 'all' || r.dataset.state === currentFilter;
+      r.hidden = !match;
+      if(match) shown++;
+    });
+    emptyNote.hidden = shown > 0;
+  }
+
+  function refreshCounts(){
+    var p = reqs().filter(function(r){ return r.dataset.state === 'pending'; }).length;
+    var h = reqs().filter(function(r){ return r.dataset.state === 'handled'; }).length;
+    nPending.textContent = p;
+    nHandled.textContent = h;
+    pageSub.textContent = p + ' yêu cầu đang chờ · ' + h + ' đã xử lý';
+  }
+
+  /* đổi một yêu cầu sang trạng thái đã xử lý, kèm kết luận */
+  function settle(req, kind, note){
+    var actions = req.querySelector('.req-actions');
+    var box = req.querySelector('[data-reject-box]');
+    if(box) box.remove();
+
+    var verdict = document.createElement('div');
+    verdict.className = 'verdict';
+    var seal = document.createElement('span');
+    seal.className = 'verdict-seal ' + (kind === 'approve' ? 'ok' : 'no');
+    seal.textContent = kind === 'approve' ? 'Đã duyệt' : 'Đã từ chối';
+    var text = document.createElement('span');
+    text.className = 'verdict-note';
+    text.textContent = note;
+    var undo = document.createElement('button');
+    undo.className = 'undo';
+    undo.type = 'button';
+    undo.textContent = 'Hoàn tác';
+
+    verdict.appendChild(seal);
+    verdict.appendChild(text);
+    verdict.appendChild(undo);
+    actions.replaceWith(verdict);
+
+    req.dataset.state = 'handled';
+    refreshCounts();
+
+    /* hoàn tác: trả lại nguyên trạng để chủ dự án sửa nhầm */
+    undo.addEventListener('click', function(){
+      var again = document.createElement('div');
+      again.className = 'req-actions';
+      again.innerHTML =
+        '<button class="btn-approve" data-approve>Duyệt vào nhóm</button>' +
+        '<button class="btn-reject" data-reject>Từ chối</button>' +
+        '<a class="link-action" href="#">Xem hồ sơ đầy đủ</a>';
+      verdict.replaceWith(again);
+      req.dataset.state = 'pending';
+      refreshCounts();
+      applyFilter();
+    });
+
+    /* nếu đang lọc "đang chờ" thì thẻ vừa xử lý trượt ra khỏi danh sách */
+    if(currentFilter === 'pending'){
+      if(reduceMotion){ applyFilter(); }
+      else {
+        req.classList.add('leaving');
+        setTimeout(function(){ req.classList.remove('leaving'); applyFilter(); }, 260);
+      }
+    }
+  }
+
+  list.addEventListener('click', function(e){
+    var req = e.target.closest('.req');
+    if(!req) return;
+
+    if(e.target.closest('[data-approve]')){
+      var role = req.querySelector('.role-wanted').textContent.replace('Xin vào vị trí: ', '');
+      settle(req, 'approve', 'Đã thêm vào nhóm · ' + role);
+      return;
+    }
+
+    if(e.target.closest('[data-reject]')){
+      req.querySelector('[data-reject-box]').hidden = false;
+      req.querySelector('[data-reject-box] textarea').focus();
+      return;
+    }
+
+    if(e.target.closest('[data-reject-cancel]')){
+      req.querySelector('[data-reject-box]').hidden = true;
+      return;
+    }
+
+    if(e.target.closest('[data-reject-confirm]')){
+      var reason = req.querySelector('[data-reject-box] textarea').value.trim();
+      settle(req, 'reject', reason || 'Không nêu lý do');
+      return;
+    }
+  });
+
+  document.querySelectorAll('[data-filter]').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('[data-filter]').forEach(function(t){
+        t.setAttribute('aria-selected', String(t === tab));
+      });
+      currentFilter = tab.dataset.filter;
+      applyFilter();
+    });
+  });
+
+  refreshCounts();
+  applyFilter();
+})();
+</script>

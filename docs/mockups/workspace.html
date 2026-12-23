@@ -94,6 +94,96 @@
     96%{transform:scale(0.96);}
   }
 
+  /* ---------- Dropdown tin nhắn ---------- */
+  .msg-menu{position:relative;}
+  .msg-dropdown{
+    position:absolute;top:calc(100% + 12px);right:0;z-index:60;
+    width:340px;max-width:calc(100vw - 32px);
+    display:flex;flex-direction:column;
+    box-shadow:
+      inset 2px 2px 0 var(--panel-hi),
+      inset -2px -2px 0 var(--panel-lo),
+      0 14px 28px rgba(74,54,32,0.26);
+  }
+  /* mũi nhọn trỏ lên biểu tượng */
+  .msg-dropdown::before{
+    content:"";position:absolute;top:-9px;right:13px;
+    width:0;height:0;border-style:solid;
+    border-width:0 8px 9px 8px;
+    border-color:transparent transparent var(--panel-lo) transparent;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .msg-dropdown{animation:ddDrop .18s ease-out;transform-origin:top right;}
+    @keyframes ddDrop{
+      from{opacity:0;transform:translateY(-8px) scale(0.97);}
+      to{opacity:1;transform:none;}
+    }
+  }
+
+  .dd-head{
+    padding:13px 16px 11px;border-bottom:2px solid var(--panel-lo);
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+  }
+  .dd-head h2{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;margin:0;
+  }
+  .dd-markread{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.03em;color:var(--accent-lo);
+    background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;
+  }
+  .dd-markread:hover{color:var(--ink);}
+
+  .dd-tabs{display:flex;gap:5px;padding:10px 14px;border-bottom:2px solid var(--panel-lo);}
+  .dd-tab{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:5px 9px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .dd-tab[aria-selected="true"]{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 1px 1px 0 var(--accent-lo);
+  }
+
+  .dd-list{max-height:330px;overflow-y:auto;}
+  .dd-item{
+    display:flex;gap:11px;align-items:flex-start;
+    padding:12px 16px;text-decoration:none;
+    border-bottom:1px dashed var(--panel-lo);
+  }
+  .dd-item:hover{background:rgba(253,248,232,0.6);}
+  .dd-item.unread{background:rgba(232,167,100,0.14);}
+  .dd-item.unread:hover{background:rgba(232,167,100,0.22);}
+  .dd-avatars{position:relative;flex:0 0 34px;height:34px;}
+  /* .avatar cơ bản khai báo ở phần chat phía dưới */
+  .avatar.md{width:34px;height:34px;font-size:13px;}
+  .avatar.stack-a{position:absolute;top:0;left:0;width:23px;height:23px;font-size:10px;}
+  .avatar.stack-b{position:absolute;bottom:0;right:0;width:23px;height:23px;font-size:10px;}
+
+  .dd-body{flex:1;min-width:0;}
+  .dd-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:3px;}
+  .dd-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dd-time{font-family:"JetBrains Mono",monospace;font-size:9.5px;color:var(--ink-dim);white-space:nowrap;flex:0 0 auto;}
+  .dd-snip{
+    font-size:12px;color:var(--ink-dim);line-height:1.45;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .dd-item.unread .dd-snip{color:var(--ink);font-weight:600;}
+  .dd-dot{
+    flex:0 0 auto;align-self:center;width:9px;height:9px;
+    background:var(--urgent);border:1px solid var(--panel-lo);
+  }
+
+  .dd-footer{
+    display:block;text-align:center;padding:12px;text-decoration:none;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;color:var(--accent-lo);
+    border-top:2px solid var(--panel-lo);
+  }
+  .dd-footer:hover{background:rgba(253,248,232,0.6);color:var(--ink);}
+
   .cta{
     font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
     letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
@@ -313,21 +403,107 @@
       <a class="tab" href="#">Hồ sơ của tôi</a>
     </nav>
     <div class="topbar-right">
-      <button class="chat-icon-btn" aria-label="Tin nhắn — 3 tin chưa đọc">
-        <svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
-          <rect x="2" y="3" width="20" height="14" fill="var(--accent)"/>
-          <rect x="2" y="3" width="20" height="2" fill="var(--accent-lo)"/>
-          <rect x="2" y="15" width="20" height="2" fill="var(--accent-lo)"/>
-          <rect x="0" y="5" width="2" height="10" fill="var(--accent-lo)"/>
-          <rect x="22" y="5" width="2" height="10" fill="var(--accent-lo)"/>
-          <rect x="5" y="17" width="5" height="3" fill="var(--accent)"/>
-          <rect x="5" y="20" width="3" height="2" fill="var(--accent)"/>
-          <rect x="5" y="19" width="5" height="2" fill="var(--accent-lo)"/>
-          <rect x="6" y="8" width="12" height="2" fill="var(--accent-ink)"/>
-          <rect x="6" y="12" width="7" height="2" fill="var(--accent-ink)"/>
-        </svg>
-        <span class="unread-badge hud">3</span>
-      </button>
+      <div class="msg-menu">
+        <button class="chat-icon-btn" id="msgBtn"
+          aria-label="Tin nhắn — 3 tin chưa đọc"
+          aria-expanded="false" aria-controls="msgDropdown" aria-haspopup="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="2" y="3" width="20" height="14" fill="var(--accent)"/>
+            <rect x="2" y="3" width="20" height="2" fill="var(--accent-lo)"/>
+            <rect x="2" y="15" width="20" height="2" fill="var(--accent-lo)"/>
+            <rect x="0" y="5" width="2" height="10" fill="var(--accent-lo)"/>
+            <rect x="22" y="5" width="2" height="10" fill="var(--accent-lo)"/>
+            <rect x="5" y="17" width="5" height="3" fill="var(--accent)"/>
+            <rect x="5" y="20" width="3" height="2" fill="var(--accent)"/>
+            <rect x="5" y="19" width="5" height="2" fill="var(--accent-lo)"/>
+            <rect x="6" y="8" width="12" height="2" fill="var(--accent-ink)"/>
+            <rect x="6" y="12" width="7" height="2" fill="var(--accent-ink)"/>
+          </svg>
+          <span class="unread-badge hud" id="msgBadge">3</span>
+        </button>
+
+        <div class="msg-dropdown bevel" id="msgDropdown" role="dialog" aria-label="Tin nhắn" hidden>
+          <div class="dd-head">
+            <h2>Tin nhắn</h2>
+            <button class="dd-markread" id="markAllRead">Đánh dấu đã đọc</button>
+          </div>
+
+          <div class="dd-tabs" role="tablist" aria-label="Lọc tin nhắn">
+            <button class="dd-tab" role="tab" aria-selected="true" data-dd-filter="all">Tất cả</button>
+            <button class="dd-tab" role="tab" aria-selected="false" data-dd-filter="direct">Nhắn riêng</button>
+            <button class="dd-tab" role="tab" aria-selected="false" data-dd-filter="project">Nhóm</button>
+          </div>
+
+          <div class="dd-list">
+            <a class="dd-item unread" href="inbox.html?c=tuan" data-kind="direct" data-convo="tuan">
+              <span class="dd-avatars"><span class="avatar md" style="--av:#5A6B8C">A</span></span>
+              <span class="dd-body">
+                <span class="dd-top">
+                  <span class="dd-name">Anh Tuấn</span>
+                  <span class="dd-time">9 phút</span>
+                </span>
+                <span class="dd-snip">Mình xem hàng đợi gửi mail rồi, chạy ổn. Tối nay mình đẩy phần soạn nội dung lên nhé.</span>
+              </span>
+              <span class="dd-dot" aria-hidden="true"></span>
+            </a>
+
+            <a class="dd-item unread" href="inbox.html?c=nhom-thuvien" data-kind="project" data-convo="nhom-thuvien">
+              <span class="dd-avatars">
+                <span class="avatar stack-a" style="--av:#4C7A3B">G</span>
+                <span class="avatar stack-b" style="--av:#B9793A">M</span>
+              </span>
+              <span class="dd-body">
+                <span class="dd-top">
+                  <span class="dd-name">Thư viện trường · Nhóm</span>
+                  <span class="dd-time">1 giờ</span>
+                </span>
+                <span class="dd-snip">Gia Bảo: Nhóm mình họp online tối thứ Ba như mọi tuần nha, 20h.</span>
+              </span>
+              <span class="dd-dot" aria-hidden="true"></span>
+            </a>
+
+            <a class="dd-item unread" href="inbox.html?c=haiyen" data-kind="direct" data-convo="haiyen">
+              <span class="dd-avatars"><span class="avatar md" style="--av:#9C3B2A">H</span></span>
+              <span class="dd-body">
+                <span class="dd-top">
+                  <span class="dd-name">Hải Yến</span>
+                  <span class="dd-time">2 giờ</span>
+                </span>
+                <span class="dd-snip">Vị trí Data Scientist vẫn còn trống, bạn gửi yêu cầu tham gia đi nhé.</span>
+              </span>
+              <span class="dd-dot" aria-hidden="true"></span>
+            </a>
+
+            <a class="dd-item" href="inbox.html?c=giabao" data-kind="direct" data-convo="giabao">
+              <span class="dd-avatars"><span class="avatar md" style="--av:#4C7A3B">G</span></span>
+              <span class="dd-body">
+                <span class="dd-top">
+                  <span class="dd-name">Gia Bảo</span>
+                  <span class="dd-time">Hôm qua</span>
+                </span>
+                <span class="dd-snip">Bạn: Bản phác ổn rồi, mình làm API theo đúng cột trong đó nhé.</span>
+              </span>
+            </a>
+
+            <a class="dd-item" href="inbox.html?c=nhom-hackathon" data-kind="project" data-convo="nhom-hackathon">
+              <span class="dd-avatars">
+                <span class="avatar stack-a" style="--av:#9C3B2A">H</span>
+                <span class="avatar stack-b" style="--av:#5A6B8C">A</span>
+              </span>
+              <span class="dd-body">
+                <span class="dd-top">
+                  <span class="dd-name">Hackathon AI · Nhóm</span>
+                  <span class="dd-time">2 ngày</span>
+                </span>
+                <span class="dd-snip">Hải Yến: Nhóm mình chốt ý tưởng tối nay nhé mọi người.</span>
+              </span>
+            </a>
+          </div>
+
+          <a class="dd-footer" href="inbox.html">Xem tất cả trong hộp thư</a>
+        </div>
+      </div>
+
       <a class="cta" href="#">+ Đăng nhiệm vụ</a>
     </div>
   </header>
@@ -572,6 +748,75 @@
   form.addEventListener('submit', function(e){ e.preventDefault(); send(); });
   input.addEventListener('keydown', function(e){
     if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); send(); }
+  });
+
+  /* ---- dropdown tin nhắn ---- */
+  var msgBtn = document.getElementById('msgBtn');
+  var dd = document.getElementById('msgDropdown');
+  var badge = document.getElementById('msgBadge');
+
+  function openDD(){
+    dd.hidden = false;
+    msgBtn.setAttribute('aria-expanded','true');
+  }
+  function closeDD(){
+    dd.hidden = true;
+    msgBtn.setAttribute('aria-expanded','false');
+  }
+  function refreshBadge(){
+    var n = dd.querySelectorAll('.dd-item.unread').length;
+    if(n > 0){ badge.textContent = n; badge.hidden = false; }
+    else { badge.hidden = true; }
+    msgBtn.setAttribute('aria-label',
+      n > 0 ? ('Tin nhắn — ' + n + ' tin chưa đọc') : 'Tin nhắn');
+  }
+  refreshBadge();
+
+  msgBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if(dd.hidden) openDD(); else closeDD();
+  });
+
+  /* bấm ra ngoài thì đóng */
+  document.addEventListener('click', function(e){
+    if(dd.hidden) return;
+    if(!dd.contains(e.target) && e.target !== msgBtn) closeDD();
+  });
+  /* Esc để đóng */
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !dd.hidden){ closeDD(); msgBtn.focus(); }
+  });
+
+  /* lọc theo loại hội thoại */
+  dd.querySelectorAll('[data-dd-filter]').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      dd.querySelectorAll('[data-dd-filter]').forEach(function(t){
+        t.setAttribute('aria-selected', String(t === tab));
+      });
+      var kind = tab.dataset.ddFilter;
+      dd.querySelectorAll('.dd-item').forEach(function(item){
+        item.hidden = !(kind === 'all' || item.dataset.kind === kind);
+      });
+    });
+  });
+
+  /* mở một hội thoại coi như đã đọc */
+  dd.querySelectorAll('.dd-item').forEach(function(item){
+    item.addEventListener('click', function(){
+      item.classList.remove('unread');
+      var dot = item.querySelector('.dd-dot');
+      if(dot) dot.remove();
+      refreshBadge();
+    });
+  });
+
+  document.getElementById('markAllRead').addEventListener('click', function(){
+    dd.querySelectorAll('.dd-item.unread').forEach(function(item){
+      item.classList.remove('unread');
+      var dot = item.querySelector('.dd-dot');
+      if(dot) dot.remove();
+    });
+    refreshBadge();
   });
 })();
 </script>

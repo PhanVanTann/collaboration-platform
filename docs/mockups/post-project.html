@@ -1,0 +1,634 @@
+<title>Đăng Nhiệm Vụ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --urgent:#AE4530;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+  .cta.block{width:100%;text-align:center;}
+
+  /* ---------- Page head ---------- */
+  .crumbs{
+    font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);
+    padding:22px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  }
+  .crumbs a{text-decoration:none;}
+  .crumbs a:hover{text-decoration:underline;}
+
+  .page-head{padding:14px 0 20px;}
+  .page-head h1{
+    font-size:clamp(21px,3vw,28px);margin:0 0 8px;font-weight:800;
+    text-shadow:1px 1px 0 var(--accent-lo), 2px 2px 0 var(--accent-lo), 3px 3px 6px rgba(74,54,32,0.22);
+  }
+  .page-head p{font-size:13.5px;color:var(--ink-dim);margin:0;max-width:62ch;line-height:1.6;}
+
+  /* ---------- Layout ---------- */
+  .layout{display:flex;gap:26px;align-items:flex-start;padding-bottom:56px;}
+  .form-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;}
+  .side-col{width:300px;flex:0 0 300px;position:sticky;top:20px;display:flex;flex-direction:column;gap:16px;}
+  @media (max-width:900px){
+    .layout{flex-direction:column;}
+    .side-col{width:100%;flex:1 1 auto;position:static;}
+  }
+
+  .card{padding:20px 22px;position:relative;}
+  .card::before, .card::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .card-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 16px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);
+    display:flex;justify-content:space-between;align-items:baseline;gap:10px;position:relative;
+  }
+  .card-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;background:var(--accent-lo);
+  }
+  .card-title .step{font-size:10.5px;color:var(--ink-dim);letter-spacing:0;}
+
+  /* ---------- Form fields ---------- */
+  .field{margin-bottom:17px;}
+  .field:last-child{margin-bottom:0;}
+  .field label, .field .label{
+    display:block;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:7px;
+  }
+  .field input[type="text"], .field input[type="date"], .field textarea, .field select{
+    width:100%;padding:11px 12px;font-family:"Bitter",Georgia,serif;font-size:14px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+  }
+  .field textarea{resize:vertical;min-height:130px;line-height:1.65;}
+  .field input::placeholder, .field textarea::placeholder{color:var(--ink-dim);opacity:0.7;}
+  .field input:focus, .field textarea:focus, .field select:focus{
+    outline:3px solid var(--accent-lo);outline-offset:1px;
+  }
+  .hint{font-size:11.5px;color:var(--ink-dim);margin:7px 0 0;line-height:1.5;}
+  .counter{
+    font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);
+    float:right;font-variant-numeric:tabular-nums;
+  }
+  .counter.over{color:var(--urgent);font-weight:600;}
+
+  /* type picker */
+  .type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;}
+  .type-opt{position:relative;}
+  .type-opt input{position:absolute;opacity:0;width:0;height:0;}
+  .type-opt span{
+    display:block;padding:11px 12px;cursor:pointer;
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.03em;color:var(--ink);
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+    line-height:1.4;
+  }
+  .type-opt input:checked + span{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);
+  }
+  .type-opt input:focus-visible + span{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  /* tag input */
+  .tag-box{
+    display:flex;flex-wrap:wrap;gap:7px;padding:9px 10px;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+    align-items:center;
+  }
+  .tag{
+    display:inline-flex;align-items:center;gap:7px;
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;
+    padding:4px 7px;color:var(--accent-ink);background:var(--accent);
+    border:1px solid var(--accent-lo);
+  }
+  .tag button{
+    background:none;border:none;padding:0;cursor:pointer;
+    font-family:inherit;font-size:12px;line-height:1;color:var(--accent-ink);
+  }
+  .tag button:hover{color:var(--urgent);}
+  .tag-box input{
+    flex:1;min-width:110px;border:none;background:transparent;outline:none;
+    font-family:"Bitter",Georgia,serif;font-size:13.5px;color:var(--ink);padding:4px 2px;
+  }
+  .tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .tag-chip-add{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:3px 8px;cursor:pointer;
+    color:var(--ink-dim);background:transparent;border:1px dashed var(--panel-lo);
+  }
+  .tag-chip-add:hover{color:var(--ink);border-style:solid;}
+
+  /* ---------- Role rows ---------- */
+  .role-list{display:flex;flex-direction:column;gap:12px;}
+  .role-row{
+    padding:14px 15px;background:var(--panel-hi);border:1px solid var(--panel-lo);
+    display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;position:relative;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .role-row{animation:rowIn .22s ease-out;}
+    @keyframes rowIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+  }
+  .role-main{flex:1;min-width:190px;display:flex;flex-direction:column;gap:9px;}
+  .role-row input[type="text"]{
+    width:100%;padding:9px 11px;font-family:"Bitter",Georgia,serif;font-size:13.5px;
+    color:var(--ink);background:var(--panel);
+    border:2px solid var(--panel-lo);box-shadow:inset 1px 1px 0 rgba(183,154,102,0.3);
+  }
+  .role-row input:focus{outline:3px solid var(--accent-lo);outline-offset:1px;}
+  .slot-field{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+  .slot-field .label{margin:0;white-space:nowrap;}
+  .stepper{display:flex;align-items:stretch;}
+  .stepper button{
+    width:30px;cursor:pointer;
+    font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;
+    color:var(--accent-ink);background:var(--accent);
+    border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);
+  }
+  .stepper button:active{box-shadow:inset 1px 1px 0 var(--accent-lo);}
+  .stepper output{
+    width:40px;display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:600;
+    background:var(--panel);border:2px solid var(--panel-lo);border-left:none;border-right:none;
+    font-variant-numeric:tabular-nums;
+  }
+  .role-del{
+    position:absolute;top:8px;right:9px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;
+    padding:4px 7px;color:var(--ink-dim);
+    background:var(--panel);border:1px solid var(--panel-lo);
+  }
+  .role-del:hover{color:var(--urgent);border-color:var(--urgent);}
+  .role-empty{
+    padding:16px;border:2px dashed var(--panel-lo);
+    background:repeating-linear-gradient(45deg, rgba(232,167,100,0.12) 0 6px, transparent 6px 12px);
+    font-size:13px;color:var(--ink-dim);line-height:1.55;text-align:center;
+  }
+
+  /* ---------- Submit bar ---------- */
+  .submit-bar{
+    padding:18px 22px;display:flex;gap:12px;align-items:center;
+    justify-content:space-between;flex-wrap:wrap;
+  }
+  .submit-note{font-size:12.5px;color:var(--ink-dim);line-height:1.55;flex:1;min-width:200px;}
+  .submit-actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* ---------- Live preview ---------- */
+  .preview-card{
+    padding:15px;display:flex;flex-direction:column;gap:9px;
+    background-color:var(--panel-hi);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .pv-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .type-badge{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    color:var(--ink-dim);background:var(--panel);border:1px solid var(--panel-lo);
+  }
+  .status-seal{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+  .pv-title{font-size:15px;font-weight:700;margin:0;line-height:1.3;}
+  .pv-title.placeholder, .pv-desc.placeholder{color:var(--ink-dim);font-style:italic;font-weight:400;}
+  .pv-desc{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin:0;}
+  .pv-roles, .pv-tags{display:flex;flex-wrap:wrap;gap:6px;}
+  .pv-role{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:3px 8px;
+    color:var(--ink);background:var(--panel);border:1px solid var(--panel-lo);
+    font-variant-numeric:tabular-nums;
+  }
+  .pv-tag{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:2px 7px;
+    color:var(--ink-dim);background:transparent;border:1px dashed var(--panel-lo);
+  }
+  .pv-foot{
+    margin-top:auto;padding-top:9px;border-top:1px dashed var(--panel-lo);
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  }
+  .avatar{
+    width:26px;height:26px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);
+  }
+  .pv-owner{font-size:12px;color:var(--ink-dim);}
+  .pv-deadline{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);margin-left:auto;}
+  .pv-deadline.urgent{color:var(--urgent);font-weight:600;}
+
+  .tips{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .tips li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--ink-dim);}
+  .tip-mark{
+    width:12px;height:12px;flex:0 0 auto;margin-top:3px;
+    background:var(--accent);border:2px solid var(--accent-lo);
+  }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab" href="#">Nhóm của tôi</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#" aria-current="page">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <nav class="crumbs">
+      <a href="#">Bảng nhiệm vụ</a>
+      <span>›</span>
+      <span>Đăng nhiệm vụ mới</span>
+    </nav>
+
+    <div class="page-head">
+      <h1 class="display" style="font-size:24px;">ĐĂNG NHIỆM VỤ MỚI</h1>
+      <p>Mô tả dự án của bạn và các vị trí đang cần người. Bài đăng sẽ xuất hiện trên bảng nhiệm vụ để mọi người tìm thấy và gửi yêu cầu tham gia.</p>
+    </div>
+
+    <form class="layout" id="postForm">
+      <div class="form-col">
+
+        <!-- ===== Bước 1: thông tin cơ bản ===== -->
+        <section class="card bevel">
+          <h2 class="card-title">Thông tin dự án <span class="step hud">Bước 1/3</span></h2>
+
+          <div class="field">
+            <label for="f-title">Tên dự án <span class="counter hud" id="titleCount">0/80</span></label>
+            <input type="text" id="f-title" maxlength="80" required
+              placeholder="vd: Website quản lý thư viện trường">
+            <p class="hint">Viết ngắn gọn, nêu rõ làm cái gì — đây là dòng người khác đọc đầu tiên trên bảng nhiệm vụ.</p>
+          </div>
+
+          <div class="field">
+            <span class="label">Loại dự án</span>
+            <div class="type-grid">
+              <label class="type-opt">
+                <input type="radio" name="ptype" value="Đồ án môn học" checked>
+                <span>Đồ án môn học</span>
+              </label>
+              <label class="type-opt">
+                <input type="radio" name="ptype" value="Dự án cá nhân">
+                <span>Dự án cá nhân</span>
+              </label>
+              <label class="type-opt">
+                <input type="radio" name="ptype" value="Hackathon">
+                <span>Hackathon</span>
+              </label>
+              <label class="type-opt">
+                <input type="radio" name="ptype" value="CLB / Nghiên cứu">
+                <span>CLB / Nghiên cứu</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f-desc">Mô tả <span class="counter hud" id="descCount">0/1500</span></label>
+            <textarea id="f-desc" maxlength="1500" required
+              placeholder="Dự án làm gì, đã có sẵn những gì, cần làm tiếp những gì, nhóm làm việc ra sao…"></textarea>
+            <p class="hint">Nói rõ phần đã có và phần cần làm tiếp, kèm cường độ làm việc dự kiến — người đọc sẽ dễ quyết định có hợp với mình không.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-deadline">Hạn chót <span class="hint" style="display:inline;margin:0;text-transform:none;letter-spacing:0;">(để trống nếu không giới hạn)</span></label>
+            <input type="date" id="f-deadline">
+          </div>
+        </section>
+
+        <!-- ===== Bước 2: vị trí cần tuyển ===== -->
+        <section class="card bevel">
+          <h2 class="card-title">Vị trí cần tuyển <span class="step hud">Bước 2/3</span></h2>
+
+          <div class="role-list" id="roleList"></div>
+          <div class="role-empty" id="roleEmpty">Chưa có vị trí nào. Thêm ít nhất một vị trí để người khác biết bạn đang cần ai.</div>
+
+          <button type="button" class="cta ghost small" id="addRole" style="margin-top:13px;">+ Thêm vị trí</button>
+          <p class="hint">Mỗi vị trí ghi rõ cần mấy người. Người xin tham gia sẽ chọn đúng vị trí họ muốn ứng tuyển.</p>
+        </section>
+
+        <!-- ===== Bước 3: chủ đề ===== -->
+        <section class="card bevel">
+          <h2 class="card-title">Chủ đề &amp; công nghệ <span class="step hud">Bước 3/3</span></h2>
+
+          <div class="field">
+            <label for="f-tag">Thẻ chủ đề</label>
+            <div class="tag-box" id="tagBox">
+              <input type="text" id="f-tag" placeholder="Gõ rồi nhấn Enter…" aria-label="Thêm thẻ chủ đề">
+            </div>
+            <p class="hint">Giúp dự án hiện ra khi người khác lọc theo công nghệ hoặc lĩnh vực. Tối đa 6 thẻ.</p>
+            <div class="tag-suggest" aria-label="Gợi ý thẻ phổ biến">
+              <button type="button" class="tag-chip-add">Web</button>
+              <button type="button" class="tag-chip-add">Mobile</button>
+              <button type="button" class="tag-chip-add">AI</button>
+              <button type="button" class="tag-chip-add">Design</button>
+              <button type="button" class="tag-chip-add">Node.js</button>
+              <button type="button" class="tag-chip-add">React</button>
+              <button type="button" class="tag-chip-add">Python</button>
+              <button type="button" class="tag-chip-add">Testing</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="submit-bar bevel">
+          <p class="submit-note">Bài đăng sẽ ở trạng thái <strong>Đang tuyển</strong> và hiện ngay trên bảng nhiệm vụ. Bạn sửa lại hoặc đóng tuyển bất cứ lúc nào.</p>
+          <div class="submit-actions">
+            <button type="button" class="cta ghost">Lưu nháp</button>
+            <button type="submit" class="cta">Đăng nhiệm vụ</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Sidebar: xem trước + mẹo ===== -->
+      <aside class="side-col">
+        <div class="card bevel">
+          <h2 class="card-title">Xem trước</h2>
+          <article class="preview-card">
+            <div class="pv-head">
+              <span class="type-badge" id="pvType">Đồ án môn học</span>
+              <span class="status-seal">Đang tuyển</span>
+            </div>
+            <h3 class="pv-title placeholder" id="pvTitle">Tên dự án của bạn</h3>
+            <p class="pv-desc placeholder" id="pvDesc">Mô tả ngắn sẽ hiện ở đây…</p>
+            <div class="pv-roles" id="pvRoles"></div>
+            <div class="pv-tags" id="pvTags"></div>
+            <div class="pv-foot">
+              <span class="avatar" style="--av:#B9793A">M</span>
+              <span class="pv-owner">Minh Anh</span>
+              <span class="pv-deadline" id="pvDeadline">Không giới hạn</span>
+            </div>
+          </article>
+          <p class="hint">Đây là cách bài đăng hiển thị trên bảng nhiệm vụ.</p>
+        </div>
+
+        <div class="card bevel">
+          <h2 class="card-title">Mẹo thu hút người tham gia</h2>
+          <ul class="tips">
+            <li><span class="tip-mark"></span><span>Ghi rõ phần đã làm xong — người ta yên tâm hơn khi thấy dự án đã khởi động thật.</span></li>
+            <li><span class="tip-mark"></span><span>Nêu cường độ làm việc và lịch họp, tránh người tham gia rồi mới thấy không theo nổi.</span></li>
+            <li><span class="tip-mark"></span><span>Tách vị trí càng cụ thể càng dễ tìm đúng người, đừng gộp tất cả vào "Developer".</span></li>
+            <li><span class="tip-mark"></span><span>Trả lời câu hỏi dưới bài đăng nhanh — tỉ lệ phản hồi cao giúp dự án được tin tưởng hơn.</span></li>
+          </ul>
+        </div>
+      </aside>
+    </form>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---------- đếm ký tự ---------- */
+  function wireCounter(inputId, counterId){
+    var el = document.getElementById(inputId);
+    var out = document.getElementById(counterId);
+    var max = el.getAttribute('maxlength');
+    function tick(){
+      out.textContent = el.value.length + '/' + max;
+      out.classList.toggle('over', el.value.length >= max);
+    }
+    el.addEventListener('input', tick);
+    tick();
+  }
+  wireCounter('f-title', 'titleCount');
+  wireCounter('f-desc', 'descCount');
+
+  /* ---------- xem trước ---------- */
+  var pvTitle = document.getElementById('pvTitle');
+  var pvDesc = document.getElementById('pvDesc');
+  var pvType = document.getElementById('pvType');
+  var pvRoles = document.getElementById('pvRoles');
+  var pvTags = document.getElementById('pvTags');
+  var pvDeadline = document.getElementById('pvDeadline');
+
+  document.getElementById('f-title').addEventListener('input', function(e){
+    var v = e.target.value.trim();
+    pvTitle.textContent = v || 'Tên dự án của bạn';
+    pvTitle.classList.toggle('placeholder', !v);
+  });
+
+  document.getElementById('f-desc').addEventListener('input', function(e){
+    var v = e.target.value.trim();
+    pvDesc.textContent = v ? (v.length > 120 ? v.slice(0,120) + '…' : v) : 'Mô tả ngắn sẽ hiện ở đây…';
+    pvDesc.classList.toggle('placeholder', !v);
+  });
+
+  document.querySelectorAll('input[name="ptype"]').forEach(function(r){
+    r.addEventListener('change', function(){ pvType.textContent = r.value; });
+  });
+
+  var MS_DAY = 86400000;
+  document.getElementById('f-deadline').addEventListener('change', function(e){
+    if(!e.target.value){
+      pvDeadline.textContent = 'Không giới hạn';
+      pvDeadline.classList.remove('urgent');
+      return;
+    }
+    var diff = Math.ceil((new Date(e.target.value + 'T23:59:59') - new Date()) / MS_DAY);
+    if(diff < 0){ pvDeadline.textContent = 'Đã qua hạn'; pvDeadline.classList.add('urgent'); }
+    else if(diff === 0){ pvDeadline.textContent = 'Hết hạn hôm nay'; pvDeadline.classList.add('urgent'); }
+    else {
+      pvDeadline.textContent = 'Còn ' + diff + ' ngày';
+      pvDeadline.classList.toggle('urgent', diff <= 3);
+    }
+  });
+
+  /* ---------- vị trí cần tuyển ---------- */
+  var roleList = document.getElementById('roleList');
+  var roleEmpty = document.getElementById('roleEmpty');
+  var roleSeq = 0;
+
+  function syncRoles(){
+    roleEmpty.hidden = roleList.children.length > 0;
+    pvRoles.innerHTML = '';
+    Array.prototype.forEach.call(roleList.children, function(row){
+      var name = row.querySelector('.role-name-input').value.trim();
+      var slots = row.querySelector('output').textContent;
+      if(!name) return;
+      var chip = document.createElement('span');
+      chip.className = 'pv-role';
+      chip.textContent = name + ' · 0/' + slots;
+      pvRoles.appendChild(chip);
+    });
+  }
+
+  function addRole(){
+    var id = 'role-' + (++roleSeq);
+    var row = document.createElement('div');
+    row.className = 'role-row';
+    row.innerHTML =
+      '<button type="button" class="role-del">Xoá</button>' +
+      '<div class="role-main">' +
+        '<input type="text" class="role-name-input" id="' + id + '-name" ' +
+          'placeholder="vd: Frontend Developer" aria-label="Tên vị trí">' +
+        '<input type="text" class="role-desc-input" ' +
+          'placeholder="Mô tả ngắn công việc (không bắt buộc)" aria-label="Mô tả vị trí">' +
+      '</div>' +
+      '<div class="slot-field">' +
+        '<span class="label">Cần</span>' +
+        '<div class="stepper">' +
+          '<button type="button" data-step="-1" aria-label="Giảm số lượng">−</button>' +
+          '<output aria-live="polite">1</output>' +
+          '<button type="button" data-step="1" aria-label="Tăng số lượng">+</button>' +
+        '</div>' +
+      '</div>';
+    roleList.appendChild(row);
+    row.querySelector('.role-name-input').focus();
+    syncRoles();
+  }
+
+  document.getElementById('addRole').addEventListener('click', addRole);
+
+  roleList.addEventListener('click', function(e){
+    var del = e.target.closest('.role-del');
+    if(del){ del.closest('.role-row').remove(); syncRoles(); return; }
+
+    var step = e.target.closest('[data-step]');
+    if(step){
+      var out = step.parentElement.querySelector('output');
+      var n = parseInt(out.textContent, 10) + parseInt(step.dataset.step, 10);
+      out.textContent = Math.min(Math.max(n, 1), 20);
+      syncRoles();
+    }
+  });
+  roleList.addEventListener('input', function(e){
+    if(e.target.classList.contains('role-name-input')) syncRoles();
+  });
+
+  addRole();
+
+  /* ---------- thẻ chủ đề ---------- */
+  var tagBox = document.getElementById('tagBox');
+  var tagInput = document.getElementById('f-tag');
+  var tags = [];
+  var MAX_TAGS = 6;
+
+  function renderTags(){
+    tagBox.querySelectorAll('.tag').forEach(function(t){ t.remove(); });
+    tags.forEach(function(name){
+      var el = document.createElement('span');
+      el.className = 'tag';
+      el.innerHTML = '<span></span><button type="button" aria-label="Bỏ thẻ ' + name + '">×</button>';
+      el.firstChild.textContent = name;
+      el.querySelector('button').addEventListener('click', function(){
+        tags = tags.filter(function(x){ return x !== name; });
+        renderTags();
+      });
+      tagBox.insertBefore(el, tagInput);
+    });
+    tagInput.disabled = tags.length >= MAX_TAGS;
+    tagInput.placeholder = tags.length >= MAX_TAGS ? 'Đã đủ 6 thẻ' : 'Gõ rồi nhấn Enter…';
+
+    pvTags.innerHTML = '';
+    tags.forEach(function(name){
+      var chip = document.createElement('span');
+      chip.className = 'pv-tag';
+      chip.textContent = name;
+      pvTags.appendChild(chip);
+    });
+  }
+
+  function addTag(name){
+    name = name.trim();
+    if(!name || tags.length >= MAX_TAGS) return;
+    if(tags.some(function(x){ return x.toLowerCase() === name.toLowerCase(); })) return;
+    tags.push(name);
+    renderTags();
+  }
+
+  tagInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); addTag(tagInput.value); tagInput.value = ''; }
+    else if(e.key === 'Backspace' && !tagInput.value && tags.length){ tags.pop(); renderTags(); }
+  });
+  document.querySelectorAll('.tag-chip-add').forEach(function(btn){
+    btn.addEventListener('click', function(){ addTag(btn.textContent); });
+  });
+
+  document.getElementById('postForm').addEventListener('submit', function(e){
+    e.preventDefault();
+  });
+})();
+</script>

@@ -1,0 +1,588 @@
+<title>Tìm Đồng Đội</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --busy:#8A7854;
+    --busy-bg:#EFE6CA;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+
+  /* ---------- Page head ---------- */
+  .page-head{
+    padding:26px 28px 16px;max-width:1180px;margin:0 auto;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;
+  }
+  .page-head h1{font-size:clamp(20px,2.8vw,26px);margin:0 0 7px;font-weight:800;}
+  .page-head .sub{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);margin:0;}
+  .search-box{
+    display:flex;align-items:center;gap:9px;padding:9px 12px;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+    flex:0 1 320px;
+  }
+  .search-box svg{width:15px;height:15px;flex:0 0 auto;}
+  .search-box input{
+    flex:1;min-width:0;border:none;background:transparent;outline:none;
+    font-family:"Bitter",Georgia,serif;font-size:13.5px;color:var(--ink);
+  }
+  .search-box input::placeholder{color:var(--ink-dim);opacity:0.75;}
+
+  /* ---------- Layout ---------- */
+  main{display:flex;gap:22px;padding:4px 28px 56px;align-items:flex-start;max-width:1180px;margin:0 auto;}
+  @media (max-width:900px){ main{flex-direction:column;} }
+
+  .filters{width:250px;flex:0 0 250px;padding:18px;position:relative;}
+  .filters::before, .filters::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .filters::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .filters::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  @media (max-width:900px){ .filters{width:100%;flex:1 1 auto;position:static;} }
+
+  .filters h2{
+    font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--ink-dim);
+    margin:20px 0 10px;padding-bottom:7px;border-bottom:2px solid var(--panel-lo);
+    position:relative;
+  }
+  .filters h2::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:30px;height:2px;background:var(--accent-lo);
+  }
+  .filters h2:first-of-type{margin-top:0;}
+  .chip-list{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{
+    font-family:"JetBrains Mono",monospace;font-size:11px;padding:6px 10px;cursor:pointer;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .chip .n{color:var(--ink-dim);}
+  .chip[aria-pressed="true"]{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);
+  }
+  .chip[aria-pressed="true"] .n{color:var(--accent-ink);opacity:0.8;}
+  .filters select{
+    width:100%;padding:9px 10px;font-family:"Bitter",Georgia,serif;font-size:13px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 2px 2px 0 rgba(183,154,102,0.3);
+  }
+  .clear-filters{
+    width:100%;margin-top:18px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:8px;cursor:pointer;
+    color:var(--ink-dim);background:transparent;border:2px dashed var(--panel-lo);
+  }
+  .clear-filters:hover{color:var(--ink);border-style:solid;}
+
+  /* ---------- People grid ---------- */
+  .people-col{flex:1;min-width:0;}
+  .result-bar{
+    display:flex;justify-content:space-between;align-items:center;gap:14px;
+    flex-wrap:wrap;margin-bottom:16px;
+  }
+  .result-count{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);}
+  .sort-wrap{display:flex;align-items:center;gap:8px;}
+  .sort-wrap label{
+    font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:0.05em;
+    text-transform:uppercase;color:var(--ink-dim);
+  }
+  .sort-wrap select{
+    padding:7px 9px;font-family:"Bitter",Georgia,serif;font-size:12.5px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 1px 1px 0 rgba(183,154,102,0.3);
+  }
+
+  .people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}
+  .person{padding:16px;display:flex;flex-direction:column;gap:11px;position:relative;}
+  .person::before{
+    content:"";position:absolute;top:5px;left:5px;width:9px;height:9px;
+    border-top:2px solid var(--accent-lo);border-left:2px solid var(--accent-lo);
+    pointer-events:none;
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .person{transition:transform .14s ease-out;animation:dealIn .4s ease-out backwards;}
+    .person:hover{transform:translateY(-3px);}
+    .person:nth-child(1){animation-delay:.02s;}
+    .person:nth-child(2){animation-delay:.07s;}
+    .person:nth-child(3){animation-delay:.12s;}
+    .person:nth-child(4){animation-delay:.17s;}
+    .person:nth-child(5){animation-delay:.22s;}
+    .person:nth-child(6){animation-delay:.27s;}
+    @keyframes dealIn{
+      from{opacity:0;transform:translateY(12px);}
+      to{opacity:1;transform:none;}
+    }
+  }
+
+  .p-top{display:flex;gap:12px;align-items:flex-start;}
+  .avatar{
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);flex:0 0 auto;
+  }
+  .avatar.lg{width:46px;height:46px;font-size:18px;}
+  .p-who{flex:1;min-width:0;}
+  .p-name{font-size:15px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .lvl{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:2px 6px;
+    color:var(--accent-ink);background:var(--accent);border:1px solid var(--accent-lo);
+  }
+  .p-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);line-height:1.5;}
+  .avail{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:3px 7px;
+    border:1px solid currentColor;flex:0 0 auto;align-self:flex-start;
+  }
+  .avail.free{color:var(--open);background:var(--open-bg);}
+  .avail.busy{color:var(--busy);background:var(--busy-bg);}
+
+  .p-bio{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+
+  .p-skills{display:flex;flex-wrap:wrap;gap:6px;}
+  .skill{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:3px 8px;
+    color:var(--ink-dim);background:transparent;border:1px dashed var(--panel-lo);
+  }
+  .skill.match{
+    color:var(--open);background:var(--open-bg);
+    border-style:solid;border-color:currentColor;font-weight:600;
+  }
+
+  .p-stats{
+    display:flex;gap:14px;flex-wrap:wrap;padding-top:10px;
+    border-top:1px dashed var(--panel-lo);
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);
+  }
+  .p-stats b{color:var(--ink);font-weight:600;}
+  .stars{color:var(--accent-lo);font-size:11px;letter-spacing:1px;}
+
+  .p-actions{display:flex;gap:8px;margin-top:auto;padding-top:11px;flex-wrap:wrap;}
+  .p-actions .cta{flex:1;text-align:center;}
+
+  .no-result{
+    padding:34px 22px;text-align:center;font-size:13.5px;color:var(--ink-dim);line-height:1.65;
+  }
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab active" href="#">Thành viên</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="page-head">
+    <div>
+      <h1>Tìm đồng đội</h1>
+      <p class="sub">542 thành viên · 186 người đang tìm nhóm</p>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="9" height="2" fill="var(--ink-dim)"/>
+        <rect x="2" y="9" width="9" height="2" fill="var(--ink-dim)"/>
+        <rect x="1" y="3" width="2" height="7" fill="var(--ink-dim)"/>
+        <rect x="10" y="3" width="2" height="7" fill="var(--ink-dim)"/>
+        <rect x="11" y="10" width="2" height="2" fill="var(--ink-dim)"/>
+        <rect x="12" y="12" width="3" height="3" fill="var(--ink-dim)"/>
+      </svg>
+      <input type="search" id="q" placeholder="Tìm theo tên hoặc kỹ năng…" aria-label="Tìm thành viên">
+    </div>
+  </div>
+
+  <main>
+    <aside class="filters bevel">
+      <h2>Kỹ năng</h2>
+      <div class="chip-list">
+        <button class="chip" aria-pressed="false" data-skill="React">React <span class="n hud">(84)</span></button>
+        <button class="chip" aria-pressed="false" data-skill="Node.js">Node.js <span class="n hud">(61)</span></button>
+        <button class="chip" aria-pressed="false" data-skill="Python">Python <span class="n hud">(73)</span></button>
+        <button class="chip" aria-pressed="false" data-skill="Figma">Figma <span class="n hud">(52)</span></button>
+        <button class="chip" aria-pressed="false" data-skill="Machine Learning">ML <span class="n hud">(29)</span></button>
+        <button class="chip" aria-pressed="false" data-skill="Flutter">Flutter <span class="n hud">(24)</span></button>
+      </div>
+
+      <h2>Trạng thái</h2>
+      <div class="chip-list">
+        <button class="chip" aria-pressed="false" data-avail="free">Đang tìm nhóm</button>
+        <button class="chip" aria-pressed="false" data-avail="busy">Đang bận</button>
+      </div>
+
+      <h2>Trường</h2>
+      <select id="fSchool" aria-label="Lọc theo trường">
+        <option value="">Tất cả trường</option>
+        <option>Đại học Bách Khoa</option>
+        <option>Đại học Khoa học Tự nhiên</option>
+        <option>Đại học Công nghệ</option>
+        <option>Đại học Kinh tế Quốc dân</option>
+      </select>
+
+      <h2>Ngành</h2>
+      <select id="fMajor" aria-label="Lọc theo ngành">
+        <option value="">Tất cả ngành</option>
+        <option>Công nghệ thông tin</option>
+        <option>Khoa học máy tính</option>
+        <option>Kỹ thuật phần mềm</option>
+        <option>Thiết kế đồ hoạ</option>
+      </select>
+
+      <button class="clear-filters" id="clearAll">Xoá tất cả bộ lọc</button>
+    </aside>
+
+    <section class="people-col">
+      <div class="result-bar">
+        <span class="result-count" id="resultCount">Hiển thị 6 người</span>
+        <div class="sort-wrap">
+          <label for="sortBy">Sắp xếp</label>
+          <select id="sortBy">
+            <option>Hoạt động gần nhất</option>
+            <option>Đánh giá cao nhất</option>
+            <option>Nhiều dự án nhất</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="people-grid" id="peopleGrid">
+
+        <article class="person bevel" data-skills="React,TypeScript,Figma" data-avail="free"
+          data-school="Đại học Bách Khoa" data-major="Công nghệ thông tin" data-name="Thanh Tùng">
+          <div class="p-top">
+            <span class="avatar lg" style="--av:#4C7A3B">T</span>
+            <div class="p-who">
+              <p class="p-name">Thanh Tùng <span class="lvl">Lv.5</span></p>
+              <span class="p-meta">Bách Khoa · CNTT · Năm 3</span>
+            </div>
+            <span class="avail free">Đang tìm nhóm</span>
+          </div>
+          <p class="p-bio">Thích làm giao diện cho hệ thống quản lý, quen với bảng biểu và form nhiều trường. Rảnh khoảng 10 tiếng mỗi tuần.</p>
+          <div class="p-skills">
+            <span class="skill match">React</span>
+            <span class="skill match">TypeScript</span>
+            <span class="skill">Figma</span>
+          </div>
+          <div class="p-stats">
+            <span><span class="stars">★★★★★</span> <b>4.8</b></span>
+            <span><b>4</b> dự án</span>
+            <span>phản hồi <b>92%</b></span>
+          </div>
+          <div class="p-actions">
+            <a class="cta small" href="#">Mời vào dự án</a>
+            <a class="cta ghost small" href="#">Nhắn tin</a>
+          </div>
+        </article>
+
+        <article class="person bevel" data-skills="Node.js,PostgreSQL,Redis,Docker" data-avail="free"
+          data-school="Đại học Công nghệ" data-major="Kỹ thuật phần mềm" data-name="Khánh Duy">
+          <div class="p-top">
+            <span class="avatar lg" style="--av:#9C3B2A">K</span>
+            <div class="p-who">
+              <p class="p-name">Khánh Duy <span class="lvl">Lv.6</span></p>
+              <span class="p-meta">ĐH Công nghệ · Kỹ thuật phần mềm · Năm 4</span>
+            </div>
+            <span class="avail free">Đang tìm nhóm</span>
+          </div>
+          <p class="p-bio">Làm backend là chính, mạnh phần xử lý tranh chấp dữ liệu và hàng đợi. Sẵn sàng nhận phần khó nếu nhóm bí.</p>
+          <div class="p-skills">
+            <span class="skill match">Node.js</span>
+            <span class="skill">PostgreSQL</span>
+            <span class="skill">Redis</span>
+            <span class="skill">Docker</span>
+          </div>
+          <div class="p-stats">
+            <span><span class="stars">★★★★★</span> <b>4.9</b></span>
+            <span><b>5</b> dự án</span>
+            <span>phản hồi <b>96%</b></span>
+          </div>
+          <div class="p-actions">
+            <a class="cta small" href="#">Mời vào dự án</a>
+            <a class="cta ghost small" href="#">Nhắn tin</a>
+          </div>
+        </article>
+
+        <article class="person bevel" data-skills="Figma,Illustrator,UI/UX" data-avail="free"
+          data-school="Đại học Bách Khoa" data-major="Thiết kế đồ hoạ" data-name="Gia Bảo">
+          <div class="p-top">
+            <span class="avatar lg" style="--av:#B9793A">G</span>
+            <div class="p-who">
+              <p class="p-name">Gia Bảo <span class="lvl">Lv.4</span></p>
+              <span class="p-meta">Bách Khoa · Thiết kế đồ hoạ · Năm 2</span>
+            </div>
+            <span class="avail free">Đang tìm nhóm</span>
+          </div>
+          <p class="p-bio">Chuyên dựng bản phác màn hình và hệ thống màu. Hay làm việc cùng lập trình viên nên hiểu cái gì code được, cái gì không.</p>
+          <div class="p-skills">
+            <span class="skill match">Figma</span>
+            <span class="skill">Illustrator</span>
+            <span class="skill">UI/UX</span>
+          </div>
+          <div class="p-stats">
+            <span><span class="stars">★★★★★</span> <b>5.0</b></span>
+            <span><b>3</b> dự án</span>
+            <span>phản hồi <b>88%</b></span>
+          </div>
+          <div class="p-actions">
+            <a class="cta small" href="#">Mời vào dự án</a>
+            <a class="cta ghost small" href="#">Nhắn tin</a>
+          </div>
+        </article>
+
+        <article class="person bevel" data-skills="Python,Machine Learning,Pandas" data-avail="busy"
+          data-school="Đại học Khoa học Tự nhiên" data-major="Khoa học máy tính" data-name="Nhật Linh">
+          <div class="p-top">
+            <span class="avatar lg" style="--av:#5A6B8C">N</span>
+            <div class="p-who">
+              <p class="p-name">Nhật Linh <span class="lvl">Lv.7</span></p>
+              <span class="p-meta">KHTN · Khoa học máy tính · Năm 4</span>
+            </div>
+            <span class="avail busy">Đang bận</span>
+          </div>
+          <p class="p-bio">Đang làm đề tài nghiên cứu dự đoán GPA. Nhận thêm dự án nhỏ về xử lý dữ liệu nếu không trùng lịch.</p>
+          <div class="p-skills">
+            <span class="skill match">Python</span>
+            <span class="skill match">Machine Learning</span>
+            <span class="skill">Pandas</span>
+          </div>
+          <div class="p-stats">
+            <span><span class="stars">★★★★★</span> <b>4.9</b></span>
+            <span><b>7</b> dự án</span>
+            <span>phản hồi <b>81%</b></span>
+          </div>
+          <div class="p-actions">
+            <a class="cta small" href="#">Mời vào dự án</a>
+            <a class="cta ghost small" href="#">Nhắn tin</a>
+          </div>
+        </article>
+
+        <article class="person bevel" data-skills="Flutter,Dart,Firebase" data-avail="free"
+          data-school="Đại học Công nghệ" data-major="Công nghệ thông tin" data-name="Phương Vy">
+          <div class="p-top">
+            <span class="avatar lg" style="--av:#6B4A2F">P</span>
+            <div class="p-who">
+              <p class="p-name">Phương Vy <span class="lvl">Lv.3</span></p>
+              <span class="p-meta">ĐH Công nghệ · CNTT · Năm 2</span>
+            </div>
+            <span class="avail free">Đang tìm nhóm</span>
+          </div>
+          <p class="p-bio">Làm app mobile bằng Flutter. Đang tìm dự án thật để thực hành, chịu khó hỏi và không bỏ giữa chừng.</p>
+          <div class="p-skills">
+            <span class="skill match">Flutter</span>
+            <span class="skill">Dart</span>
+            <span class="skill">Firebase</span>
+          </div>
+          <div class="p-stats">
+            <span><span class="stars">★★★★☆</span> <b>4.2</b></span>
+            <span><b>2</b> dự án</span>
+            <span>phản hồi <b>78%</b></span>
+          </div>
+          <div class="p-actions">
+            <a class="cta small" href="#">Mời vào dự án</a>
+            <a class="cta ghost small" href="#">Nhắn tin</a>
+          </div>
+        </article>
+
+        <article class="person bevel" data-skills="Node.js,React,Testing" data-avail="busy"
+          data-school="Đại học Bách Khoa" data-major="Kỹ thuật phần mềm" data-name="Đức Thịnh">
+          <div class="p-top">
+            <span class="avatar lg" style="--av:#7A6248">Đ</span>
+            <div class="p-who">
+              <p class="p-name">Đức Thịnh <span class="lvl">Lv.5</span></p>
+              <span class="p-meta">Bách Khoa · Kỹ thuật phần mềm · Năm 3</span>
+            </div>
+            <span class="avail busy">Đang bận</span>
+          </div>
+          <p class="p-bio">Mạnh phần kiểm thử và viết test case. Đang làm đồ án đặt lịch khám bệnh, sẽ rảnh sau kỳ này.</p>
+          <div class="p-skills">
+            <span class="skill match">Node.js</span>
+            <span class="skill match">React</span>
+            <span class="skill">Testing</span>
+          </div>
+          <div class="p-stats">
+            <span><span class="stars">★★★★☆</span> <b>4.5</b></span>
+            <span><b>4</b> dự án</span>
+            <span>phản hồi <b>85%</b></span>
+          </div>
+          <div class="p-actions">
+            <a class="cta small" href="#">Mời vào dự án</a>
+            <a class="cta ghost small" href="#">Nhắn tin</a>
+          </div>
+        </article>
+      </div>
+
+      <p class="no-result bevel" id="noResult" hidden>Không tìm thấy ai khớp với bộ lọc. Thử bỏ bớt điều kiện xem sao.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  var grid = document.getElementById('peopleGrid');
+  var people = Array.prototype.slice.call(grid.querySelectorAll('.person'));
+  var noResult = document.getElementById('noResult');
+  var resultCount = document.getElementById('resultCount');
+  var q = document.getElementById('q');
+  var fSchool = document.getElementById('fSchool');
+  var fMajor = document.getElementById('fMajor');
+
+  function activeSkills(){
+    return Array.prototype.slice
+      .call(document.querySelectorAll('[data-skill][aria-pressed="true"]'))
+      .map(function(b){ return b.dataset.skill; });
+  }
+  function activeAvail(){
+    return Array.prototype.slice
+      .call(document.querySelectorAll('[data-avail][aria-pressed="true"]'))
+      .map(function(b){ return b.dataset.avail; });
+  }
+
+  function apply(){
+    var skills = activeSkills();
+    var avails = activeAvail();
+    var school = fSchool.value;
+    var major = fMajor.value;
+    var text = q.value.trim().toLowerCase();
+    var shown = 0;
+
+    people.forEach(function(p){
+      var pSkills = (p.dataset.skills || '').split(',');
+      var ok = true;
+
+      /* phải có ĐỦ các kỹ năng đã chọn */
+      if(skills.length && !skills.every(function(s){ return pSkills.indexOf(s) !== -1; })) ok = false;
+      if(avails.length && avails.indexOf(p.dataset.avail) === -1) ok = false;
+      if(school && p.dataset.school !== school) ok = false;
+      if(major && p.dataset.major !== major) ok = false;
+      if(text){
+        var hay = (p.dataset.name + ' ' + p.dataset.skills).toLowerCase();
+        if(hay.indexOf(text) === -1) ok = false;
+      }
+
+      p.hidden = !ok;
+      if(ok) shown++;
+
+      /* tô đậm kỹ năng khớp với bộ lọc đang chọn */
+      p.querySelectorAll('.skill').forEach(function(chip){
+        var name = chip.textContent.trim();
+        chip.classList.toggle('match',
+          skills.length ? skills.indexOf(name) !== -1 : chip.dataset.defaultMatch === '1');
+      });
+    });
+
+    noResult.hidden = shown > 0;
+    resultCount.textContent = 'Hiển thị ' + shown + ' người';
+  }
+
+  /* ghi nhớ kỹ năng nào vốn được tô sẵn, để khôi phục khi bỏ lọc */
+  people.forEach(function(p){
+    p.querySelectorAll('.skill').forEach(function(chip){
+      if(chip.classList.contains('match')) chip.dataset.defaultMatch = '1';
+    });
+  });
+
+  document.querySelectorAll('[data-skill], [data-avail]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btn.setAttribute('aria-pressed',
+        btn.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+      apply();
+    });
+  });
+
+  [fSchool, fMajor].forEach(function(sel){ sel.addEventListener('change', apply); });
+  q.addEventListener('input', apply);
+
+  document.getElementById('clearAll').addEventListener('click', function(){
+    document.querySelectorAll('[data-skill], [data-avail]').forEach(function(b){
+      b.setAttribute('aria-pressed','false');
+    });
+    fSchool.value = '';
+    fMajor.value = '';
+    q.value = '';
+    apply();
+  });
+
+  apply();
+})();
+</script>

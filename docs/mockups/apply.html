@@ -1,0 +1,463 @@
+<title>Gửi Yêu Cầu Tham Gia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --urgent:#AE4530;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:0 28px;}
+
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+  .cta:disabled{
+    background:var(--panel-hi);color:var(--ink-dim);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+    cursor:not-allowed;
+  }
+
+  .crumbs{
+    font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);
+    padding:22px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  }
+  .crumbs a{text-decoration:none;}
+  .crumbs a:hover{text-decoration:underline;}
+
+  .page-head{padding:14px 0 20px;}
+  .page-head h1{font-size:clamp(20px,2.8vw,26px);margin:0 0 8px;font-weight:800;}
+  .page-head p{font-size:13.5px;color:var(--ink-dim);margin:0;max-width:62ch;line-height:1.6;}
+
+  /* dự án đang xin vào */
+  .target{padding:16px 18px;margin-bottom:20px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;}
+  .target-main{flex:1;min-width:220px;}
+  .badge-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px;}
+  .type-badge{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    color:var(--ink-dim);background:var(--panel-hi);border:1px solid var(--panel-lo);
+  }
+  .status-seal{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:3px 8px;
+    color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+  .target h2{font-size:16px;margin:0 0 7px;font-weight:700;line-height:1.3;}
+  .target-meta{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);}
+  .target-owner{display:flex;align-items:center;gap:9px;flex:0 0 auto;}
+  .avatar{
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);flex:0 0 auto;
+  }
+  .avatar.sm{width:28px;height:28px;font-size:12px;}
+  .owner-name{font-size:12.5px;color:var(--ink-dim);}
+
+  .card{padding:20px 22px;position:relative;margin-bottom:20px;}
+  .card::before, .card::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .card-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 16px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);
+    position:relative;
+  }
+  .card-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;background:var(--accent-lo);
+  }
+
+  /* chọn vị trí */
+  .role-opts{display:flex;flex-direction:column;gap:10px;}
+  .role-opt{position:relative;}
+  .role-opt input{position:absolute;opacity:0;width:0;height:0;}
+  .role-opt .box{
+    display:flex;gap:13px;align-items:flex-start;flex-wrap:wrap;
+    padding:13px 15px;cursor:pointer;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .role-opt input:checked + .box{
+    background:var(--accent-hi);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+  }
+  .role-opt input:focus-visible + .box{outline:3px solid var(--accent-lo);outline-offset:2px;}
+  .role-opt input:disabled + .box{opacity:0.5;cursor:not-allowed;}
+  .ro-main{flex:1;min-width:170px;}
+  .ro-name{font-size:14px;font-weight:700;margin:0 0 4px;}
+  .ro-desc{font-size:12.5px;color:var(--ink-dim);line-height:1.5;margin:0;}
+  .ro-slots{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+  .pips{display:flex;gap:4px;}
+  .pip{width:12px;height:12px;border:1px solid var(--panel-lo);background:var(--panel);}
+  .pip.filled{background:var(--accent);border-color:var(--accent-lo);}
+  .slot-text{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .ro-match{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:2px 6px;
+    color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+
+  /* lời nhắn */
+  .field label{
+    display:block;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:7px;
+  }
+  .counter{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);float:right;font-variant-numeric:tabular-nums;}
+  .counter.low{color:var(--urgent);font-weight:600;}
+  textarea{
+    width:100%;padding:12px 13px;font-family:"Bitter",Georgia,serif;font-size:14px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+    resize:vertical;min-height:150px;line-height:1.7;
+  }
+  textarea::placeholder{color:var(--ink-dim);opacity:0.7;}
+  textarea:focus{outline:3px solid var(--accent-lo);outline-offset:1px;}
+  .hint{font-size:11.5px;color:var(--ink-dim);margin:8px 0 0;line-height:1.55;}
+
+  .prompts{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;}
+  .prompt{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:4px 9px;cursor:pointer;
+    color:var(--ink-dim);background:transparent;border:1px dashed var(--panel-lo);
+  }
+  .prompt:hover{color:var(--ink);border-style:solid;}
+
+  /* hồ sơ gửi kèm */
+  .snapshot{
+    padding:14px 15px;background:var(--panel-hi);border:1px solid var(--panel-lo);
+    display:flex;gap:13px;align-items:flex-start;flex-wrap:wrap;
+  }
+  .avatar.lg{width:42px;height:42px;font-size:17px;}
+  .snap-main{flex:1;min-width:180px;}
+  .snap-name{font-size:14.5px;font-weight:700;margin:0 0 4px;}
+  .snap-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);}
+  .snap-skills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .skill{
+    font-family:"JetBrains Mono",monospace;font-size:10px;padding:3px 8px;
+    color:var(--ink-dim);background:transparent;border:1px dashed var(--panel-lo);
+  }
+  .skill.match{color:var(--open);background:var(--open-bg);border-style:solid;border-color:currentColor;font-weight:600;}
+  .snap-note{font-size:12px;color:var(--ink-dim);line-height:1.55;margin:11px 0 0;}
+
+  .submit-bar{padding:18px 22px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+  .submit-note{font-size:12.5px;color:var(--ink-dim);line-height:1.55;flex:1;min-width:210px;}
+  .submit-actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* trạng thái đã gửi */
+  .sent{padding:30px 24px;text-align:center;}
+  .sent-seal{
+    display:inline-flex;align-items:center;gap:9px;margin-bottom:14px;
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:6px 12px;
+    color:var(--open);background:var(--open-bg);border:2px solid currentColor;
+  }
+  .sent h2{font-size:18px;margin:0 0 10px;font-weight:800;}
+  .sent p{font-size:13.5px;color:var(--ink-dim);line-height:1.65;margin:0 auto 20px;max-width:46ch;}
+  .sent-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  @media (prefers-reduced-motion: no-preference){
+    .sent{animation:sentIn .3s ease-out;}
+    @keyframes sentIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  }
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab active" href="#">Nhiệm vụ</a>
+      <a class="tab" href="#">Thành viên</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <nav class="crumbs">
+      <a href="#">Bảng nhiệm vụ</a>
+      <span>›</span>
+      <a href="#">Website quản lý thư viện trường</a>
+      <span>›</span>
+      <span>Xin tham gia</span>
+    </nav>
+
+    <div id="formView">
+      <div class="page-head">
+        <h1>Xin tham gia nhiệm vụ</h1>
+        <p>Chọn vị trí bạn muốn nhận và viết vài dòng cho chủ dự án. Yêu cầu sẽ hiện trong danh sách chờ duyệt của họ — bạn huỷ được bất cứ lúc nào trước khi được duyệt.</p>
+      </div>
+
+      <article class="target bevel">
+        <div class="target-main">
+          <div class="badge-row">
+            <span class="type-badge">Đồ án môn học</span>
+            <span class="status-seal">Đang tuyển</span>
+          </div>
+          <h2>Website quản lý thư viện trường</h2>
+          <span class="target-meta">3/4 thành viên · còn 2 chỗ trống · <span id="tDeadline" data-deadline="2027-01-05"></span></span>
+        </div>
+        <div class="target-owner">
+          <span class="avatar sm" style="--av:#B9793A">M</span>
+          <span class="owner-name">Minh Anh</span>
+        </div>
+      </article>
+
+      <form id="applyForm">
+        <section class="card bevel">
+          <h2 class="card-title">Chọn vị trí</h2>
+          <div class="role-opts">
+            <label class="role-opt">
+              <input type="radio" name="role" value="Frontend Developer" checked>
+              <span class="box">
+                <span class="ro-main">
+                  <span class="ro-name">Frontend Developer <span class="ro-match">Khớp kỹ năng</span></span>
+                  <span class="ro-desc">Dựng giao diện từ bản phác có sẵn, nối API. Ưu tiên ai từng làm React.</span>
+                </span>
+                <span class="ro-slots">
+                  <span class="pips"><span class="pip"></span></span>
+                  <span class="slot-text">0/1</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="role-opt">
+              <input type="radio" name="role" value="Backend Developer">
+              <span class="box">
+                <span class="ro-main">
+                  <span class="ro-name">Backend Developer</span>
+                  <span class="ro-desc">Hoàn thiện API mượn/trả và phần nhắc hạn qua email.</span>
+                </span>
+                <span class="ro-slots">
+                  <span class="pips"><span class="pip filled"></span><span class="pip"></span></span>
+                  <span class="slot-text">1/2</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="role-opt">
+              <input type="radio" name="role" value="UI/UX Designer" disabled>
+              <span class="box">
+                <span class="ro-main">
+                  <span class="ro-name">UI/UX Designer</span>
+                  <span class="ro-desc">Đã hoàn thành bản phác toàn bộ màn hình — không nhận thêm.</span>
+                </span>
+                <span class="ro-slots">
+                  <span class="pips"><span class="pip filled"></span></span>
+                  <span class="slot-text">1/1 · đủ</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="role-opt">
+              <input type="radio" name="role" value="">
+              <span class="box">
+                <span class="ro-main">
+                  <span class="ro-name">Không chọn vị trí cụ thể</span>
+                  <span class="ro-desc">Để chủ dự án tự xếp bạn vào chỗ phù hợp.</span>
+                </span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card bevel">
+          <h2 class="card-title">Lời nhắn cho chủ dự án</h2>
+          <div class="field">
+            <label for="msg">Nội dung <span class="counter hud" id="msgCount">0/600</span></label>
+            <textarea id="msg" maxlength="600" required
+              placeholder="Bạn làm được gì cho dự án này, đã có kinh nghiệm gì liên quan, mỗi tuần rảnh bao nhiêu thời gian…"></textarea>
+            <p class="hint">Lời nhắn càng cụ thể càng dễ được duyệt. Nêu rõ thời gian rảnh mỗi tuần — đây là thứ chủ dự án quan tâm nhất sau kỹ năng.</p>
+            <div class="prompts" aria-label="Gợi ý mở đầu">
+              <button type="button" class="prompt" data-add="Mình từng làm qua ">Mình từng làm qua…</button>
+              <button type="button" class="prompt" data-add="Mỗi tuần mình rảnh khoảng  tiếng. ">Thời gian rảnh của mình…</button>
+              <button type="button" class="prompt" data-add="Mình có thể bắt đầu từ ">Mình bắt đầu được từ…</button>
+              <button type="button" class="prompt" data-add="Mình chưa có kinh nghiệm phần này nhưng đang tự học, ">Chưa có kinh nghiệm nhưng…</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card bevel">
+          <h2 class="card-title">Hồ sơ gửi kèm</h2>
+          <div class="snapshot">
+            <span class="avatar lg" style="--av:#4C7A3B">T</span>
+            <div class="snap-main">
+              <p class="snap-name">Thanh Tùng</p>
+              <span class="snap-meta">Lv.5 · Bách Khoa · CNTT · Năm 3 · 4 dự án hoàn thành · đánh giá 4.8</span>
+              <div class="snap-skills">
+                <span class="skill match">React</span>
+                <span class="skill match">TypeScript</span>
+                <span class="skill">Tailwind</span>
+                <span class="skill">Figma</span>
+              </div>
+            </div>
+          </div>
+          <p class="snap-note">Chủ dự án sẽ thấy hồ sơ này kèm yêu cầu của bạn. Kỹ năng được tô xanh là kỹ năng khớp với vị trí đang chọn. <a href="#">Cập nhật hồ sơ</a> trước khi gửi nếu cần.</p>
+        </section>
+
+        <section class="submit-bar bevel">
+          <p class="submit-note">Mỗi dự án chỉ gửi được một yêu cầu đang chờ. Nếu bị từ chối, bạn vẫn gửi lại được sau.</p>
+          <div class="submit-actions">
+            <a class="cta ghost" href="#">Quay lại dự án</a>
+            <button type="submit" class="cta" id="submitBtn" disabled>Gửi yêu cầu</button>
+          </div>
+        </section>
+      </form>
+    </div>
+
+    <!-- ===== sau khi gửi ===== -->
+    <div class="sent bevel" id="sentView" hidden style="margin:20px 0 56px;">
+      <span class="sent-seal">Đã gửi yêu cầu</span>
+      <h2>Yêu cầu của bạn đã tới Minh Anh</h2>
+      <p>Bạn sẽ nhận được thông báo khi chủ dự án duyệt hoặc từ chối. Trong lúc chờ, bạn có thể nhắn riêng cho họ nếu muốn hỏi thêm.</p>
+      <div class="sent-actions">
+        <a class="cta" href="#">Nhắn riêng cho Minh Anh</a>
+        <a class="cta ghost" href="#">Về bảng nhiệm vụ</a>
+        <button type="button" class="cta ghost" id="cancelReq">Huỷ yêu cầu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var MS_DAY = 86400000;
+  var dl = document.getElementById('tDeadline');
+  var diff = Math.ceil((new Date(dl.dataset.deadline + 'T23:59:59') - new Date()) / MS_DAY);
+  dl.textContent = diff > 0 ? ('còn ' + diff + ' ngày') : 'đã hết hạn';
+
+  /* đếm ký tự + khoá nút gửi khi lời nhắn quá ngắn */
+  var msg = document.getElementById('msg');
+  var count = document.getElementById('msgCount');
+  var submitBtn = document.getElementById('submitBtn');
+  var MIN = 30;
+
+  function tick(){
+    var n = msg.value.trim().length;
+    count.textContent = msg.value.length + '/600';
+    count.classList.toggle('low', n > 0 && n < MIN);
+    submitBtn.disabled = n < MIN;
+    submitBtn.title = n < MIN ? ('Viết thêm ít nhất ' + (MIN - n) + ' ký tự nữa') : '';
+  }
+  msg.addEventListener('input', tick);
+  tick();
+
+  /* gợi ý mở đầu: chèn vào cuối, đặt con trỏ đúng chỗ cần điền */
+  document.querySelectorAll('.prompt').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var add = btn.dataset.add;
+      var cur = msg.value;
+      var sep = cur && !/\s$/.test(cur) ? ' ' : '';
+      msg.value = cur + sep + add;
+      msg.focus();
+      /* nếu mẫu câu có chỗ trống (hai dấu cách liền) thì đặt con trỏ vào đó */
+      var gap = msg.value.indexOf('  ', cur.length);
+      if(gap !== -1) msg.setSelectionRange(gap + 1, gap + 1);
+      else msg.setSelectionRange(msg.value.length, msg.value.length);
+      tick();
+    });
+  });
+
+  /* kỹ năng khớp đổi theo vị trí đang chọn */
+  var roleSkills = {
+    'Frontend Developer': ['React','TypeScript'],
+    'Backend Developer': ['TypeScript'],
+    '': []
+  };
+  document.querySelectorAll('input[name="role"]').forEach(function(r){
+    r.addEventListener('change', function(){
+      var want = roleSkills[r.value] || [];
+      document.querySelectorAll('.snap-skills .skill').forEach(function(chip){
+        chip.classList.toggle('match', want.indexOf(chip.textContent.trim()) !== -1);
+      });
+    });
+  });
+
+  /* gửi + huỷ */
+  var formView = document.getElementById('formView');
+  var sentView = document.getElementById('sentView');
+
+  document.getElementById('applyForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    formView.hidden = true;
+    sentView.hidden = false;
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+
+  document.getElementById('cancelReq').addEventListener('click', function(){
+    sentView.hidden = true;
+    formView.hidden = false;
+  });
+})();
+</script>

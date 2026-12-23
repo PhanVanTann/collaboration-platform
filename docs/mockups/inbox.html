@@ -303,7 +303,7 @@
         </div>
 
         <div class="thread-list" id="threadList">
-          <button class="thread unread" data-thread="t1" data-kind="direct" aria-current="true">
+          <button class="thread unread" data-thread="t1" data-key="tuan" data-kind="direct" aria-current="true">
             <span class="thread-avatars"><span class="avatar lg" style="--av:#5A6B8C">A</span></span>
             <span class="thread-body">
               <span class="thread-top">
@@ -315,7 +315,7 @@
             <span class="thread-count hud">2</span>
           </button>
 
-          <button class="thread unread" data-thread="t2" data-kind="project">
+          <button class="thread unread" data-thread="t2" data-key="nhom-thuvien" data-kind="project">
             <span class="thread-avatars">
               <span class="avatar stack-a" style="--av:#4C7A3B">G</span>
               <span class="avatar stack-b" style="--av:#B9793A">M</span>
@@ -331,7 +331,7 @@
             <span class="thread-count hud">1</span>
           </button>
 
-          <button class="thread" data-thread="t3" data-kind="direct">
+          <button class="thread" data-thread="t3" data-key="giabao" data-kind="direct">
             <span class="thread-avatars"><span class="avatar lg" style="--av:#4C7A3B">G</span></span>
             <span class="thread-body">
               <span class="thread-top">
@@ -342,7 +342,7 @@
             </span>
           </button>
 
-          <button class="thread" data-thread="t4" data-kind="direct">
+          <button class="thread" data-thread="t4" data-key="haiyen" data-kind="direct">
             <span class="thread-avatars"><span class="avatar lg" style="--av:#9C3B2A">H</span></span>
             <span class="thread-body">
               <span class="thread-top">
@@ -532,6 +532,21 @@
   var list = document.getElementById('threadList');
   var threads = Array.prototype.slice.call(list.querySelectorAll('.thread'));
   var convos = Array.prototype.slice.call(document.querySelectorAll('.convo'));
+
+  /* mở sẵn hội thoại được trỏ tới từ dropdown ở trang khác (?c=...) */
+  var wanted = new URLSearchParams(location.search).get('c');
+  if(wanted){
+    var target = threads.filter(function(t){ return t.dataset.key === wanted; })[0];
+    if(target){
+      threads.forEach(function(x){ x.removeAttribute('aria-current'); });
+      target.setAttribute('aria-current','true');
+      target.classList.remove('unread');
+      var b = target.querySelector('.thread-count');
+      if(b) b.remove();
+      var id = target.dataset.thread;
+      convos.forEach(function(c){ c.hidden = (c.dataset.convo !== id); });
+    }
+  }
 
   function scrollLogs(){
     document.querySelectorAll('.convo:not([hidden]) .chat-log').forEach(function(l){
