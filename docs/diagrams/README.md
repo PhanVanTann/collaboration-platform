@@ -1,6 +1,6 @@
 # Bộ sơ đồ hệ thống
 
-29 sơ đồ chia theo loại, mỗi file một loại cho dễ đọc và dễ in. Tất cả viết bằng Mermaid — GitHub, GitLab và VS Code (có tiện ích Mermaid) đều tự render thành hình.
+30 sơ đồ chia theo loại, mỗi file một loại cho dễ đọc và dễ in. Tất cả viết bằng Mermaid — GitHub, GitLab và VS Code (có tiện ích Mermaid) đều tự render thành hình.
 
 ## Danh sách
 
@@ -12,7 +12,7 @@
 | [04-data-flow.md](./04-data-flow.md) | 2 | Dữ liệu đi từ đâu tới đâu, lưu ở kho nào |
 | [05-state.md](./05-state.md) | 4 | Một bản ghi đi qua những trạng thái nào |
 | [06-activity.md](./06-activity.md) | 2 | Quy trình nghiệp vụ rẽ nhánh ra sao |
-| [07-architecture.md](./07-architecture.md) | 7 | Hệ thống gồm những khối nào, chạy ở đâu, **mở rộng quy mô theo lộ trình nào, cân bằng tải và dư thừa ra sao** |
+| [07-architecture.md](./07-architecture.md) | 8 | Hệ thống gồm những khối nào, chạy ở đâu, **mở rộng quy mô theo lộ trình nào, cân bằng tải và dư thừa ra sao** |
 | [08-class.md](./08-class.md) | 1 | Các thực thể chính, thuộc tính và quan hệ |
 | [09-user-journey.md](./09-user-journey.md) | 1 | Người dùng trải qua cảm xúc gì ở mỗi bước |
 

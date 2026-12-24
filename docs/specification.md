@@ -10,7 +10,7 @@ Tài liệu này mô tả *hệ thống phải làm được gì* và *vì sao*.
 |---|---|
 | [`database-schema.md`](./database-schema.md) | Đặc tả 23 bảng dữ liệu, từng trường và ràng buộc |
 | [`database-erd.md`](./database-erd.md) | Sơ đồ quan hệ dữ liệu |
-| [`diagrams/`](./diagrams/) | 29 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
+| [`diagrams/`](./diagrams/) | 30 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
 | [`matchmaking.md`](./matchmaking.md) | Thuật toán tính điểm ghép đội |
 | [`mockups/`](./mockups/) | 18 bản mẫu giao diện + quy ước thiết kế |
 
@@ -386,6 +386,9 @@ Nên v1 làm **gợi ý liên tục**: hệ thống tính sẵn theo định k�
 ## 7. Kiến trúc hệ thống
 
 ### 7.1. Công nghệ
+
+> **Quy mô triển khai ban đầu: một máy chủ duy nhất.** Mọi thành phần chạy chung trên một máy qua Docker Compose. Hệ thống được thiết kế để nhân bản lên nhiều máy về sau mà không phải viết lại — lộ trình bốn chặng ở [`diagrams/07-architecture.md` mục 7.3](./diagrams/07-architecture.md#73-lộ-trình-mở-rộng-quy-mô).
+
 
 | Tầng | Lựa chọn | Lý do |
 |---|---|---|

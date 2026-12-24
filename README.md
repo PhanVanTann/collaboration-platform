@@ -21,7 +21,7 @@ Nền tảng mở cho mọi người, không chỉ sinh viên — không có bư
 | [Đặc tả yêu cầu phần mềm](docs/specification.md) | Phạm vi, đối tượng, yêu cầu chức năng và phi chức năng, luồng nghiệp vụ, quy tắc, kiến trúc, API |
 | [Đặc tả cơ sở dữ liệu](docs/database-schema.md) | 23 bảng, từng trường và ràng buộc, kèm lý do thiết kế |
 | [Sơ đồ quan hệ dữ liệu](docs/database-erd.md) | ERD dạng Mermaid, GitHub tự render thành hình |
-| [Bộ sơ đồ hệ thống](docs/diagrams/) | 29 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp, hành trình |
+| [Bộ sơ đồ hệ thống](docs/diagrams/) | 30 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp, hành trình |
 | [Thuật toán ghép đội](docs/matchmaking.md) | Công thức tính điểm khớp, xử lý người mới, chống lạm dụng |
 | [Bản mẫu giao diện](docs/mockups/) | 18 trang HTML tĩnh + quy ước thiết kế dùng chung |
 
@@ -55,7 +55,9 @@ Xem [`docs/mockups/README.md`](docs/mockups/README.md) để biết trang nào l
 
 ## Công nghệ dự kiến
 
-Next.js · NestJS · PostgreSQL + Prisma · Redis (Socket.IO + BullMQ) · Docker
+Nginx · Next.js · NestJS · PostgreSQL + Prisma · Redis (Socket.IO + BullMQ) · Docker Compose
+
+**Quy mô triển khai:** khởi đầu trên **một máy chủ duy nhất** (6 container, khoảng 2 nhân CPU và 4 GB RAM là đủ cho ~1.000 người dùng). Thiết kế tuân thủ sáu nguyên tắc để sau này nhân bản lên nhiều máy mà không phải viết lại — xem [lộ trình mở rộng bốn chặng](docs/diagrams/07-architecture.md#73-lộ-trình-mở-rộng-quy-mô).
 
 Kiến trúc một khối mã chia module rõ ràng, thiết kế để tách thành dịch vụ riêng khi cần — chi tiết ở [mục 7 của đặc tả](docs/specification.md#7-kiến-trúc-hệ-thống).
 

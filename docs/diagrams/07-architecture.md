@@ -200,9 +200,122 @@ server {
 
 ## 7.3. Lộ trình mở rộng quy mô
 
+### 7.3.0. Hiện tại: đúng một máy chủ
+
+**Toàn bộ hệ thống chạy trên một máy duy nhất.** Sáu container ở sơ đồ 7.2 đều nằm trên cùng một máy, nói chuyện với nhau qua mạng nội bộ của Docker. Không có máy thứ hai nào cả.
+
+| Hạng mục | Giá trị |
+|---|---|
+| Số máy chủ | **1** |
+| Số container | 6 — nginx · web · api · worker · postgres · redis |
+| Trong đó `worker` | 1 container phục vụ **3 hàng đợi** tách biệt (xem mục 7.3.1) |
+| Cấu hình đủ dùng | 2 nhân CPU · 4 GB RAM · 40 GB SSD |
+| Chi phí tham khảo | khoảng 10–20 USD mỗi tháng cho một VPS |
+| Phục vụ được | tới khoảng 1.000 người dùng hoạt động |
+| Máy chết thì sao | **Mất toàn bộ dịch vụ** — chỉ còn bản sao lưu cơ sở dữ liệu |
+
+**Điểm cần hiểu rõ về số lượng máy ở từng chặng:**
+
+| Chặng | Số máy | Cách tăng năng lực |
+|---|---|---|
+| **1** — hiện tại | 1 | — |
+| **2** — nhân bản ứng dụng | **vẫn 1 máy** (hoặc 2 nếu muốn) | Chạy 3 bản `api` trên cùng một máy to hơn — **tăng theo chiều dọc** trước, rẻ và đơn giản hơn nhiều |
+| **3** — tách tầng dữ liệu | 2–4 máy | Postgres tách ra máy riêng, 2 máy Nginx dùng chung IP ảo |
+| **4** — tách dịch vụ | 4 máy trở lên | Mỗi dịch vụ nặng một nhóm máy riêng |
+
+> **Đừng nhảy sang nhiều máy quá sớm.** Nâng một máy từ 4 GB lên 16 GB RAM là việc vài phút và không phải đổi gì về kiến trúc. Chuyển sang nhiều máy kéo theo mạng nội bộ, đồng bộ cấu hình, giám sát phân tán — phức tạp hơn hẳn. Chặng 2 (chạy nhiều bản sao ứng dụng trên **một** máy) đã giải quyết được phần lớn vấn đề hiệu năng vì Node.js mặc định chỉ dùng một nhân CPU, chạy 3 bản sao là tận dụng được 3 nhân.
+
+---
+
+### 7.3.1. Worker chạy nền — bao nhiêu và chia hàng đợi thế nào
+
+Chỉ có **một container `worker`** ở chặng 1, nhưng nó phục vụ **ba hàng đợi tách biệt**. Đây là điểm quan trọng: gộp mọi việc vào một hàng đợi sẽ gây **tắc đầu hàng** — một đợt tính điểm ghép đội chạy 3 phút sẽ chặn toàn bộ email xác thực tài khoản xếp sau nó.
+
+| Hàng đợi | Việc gì | Tính chất | Độ song song | Vì sao đặt mức đó |
+|---|---|---|---|---|
+| `matching` | Tính điểm khớp, tạo gợi ý ghép đội | **Nặng CPU**, chạy theo đợt, chậm | **2** | Bằng số nhân CPU rảnh. Đặt cao hơn chỉ khiến các việc giành CPU của nhau, tổng thời gian không giảm |
+| `mail` | Gửi email thông báo, khôi phục mật khẩu | **Chờ mạng**, mỗi việc nhanh nhưng phải đợi máy chủ SMTP trả lời | **20** | Phần lớn thời gian là ngồi chờ phản hồi, không tốn CPU — chạy 20 việc song song vẫn nhẹ |
+| `maintenance` | Dọn thông báo quá 30 ngày, huỷ gợi ý hết hạn, tính lại uy tín | Chạy theo lịch, thường là ban đêm | **1** | Không ai chờ kết quả, chạy tuần tự cho đơn giản và dễ lần lỗi |
+
+```mermaid
+flowchart LR
+    API["api<br/>đẩy việc vào hàng đợi"]
+    CRON["Lịch chạy đêm"]
+
+    subgraph RD["Redis — ba hàng đợi tách biệt"]
+        direction TB
+        Q1[("matching")]
+        Q2[("mail")]
+        Q3[("maintenance")]
+    end
+
+    subgraph W["Container worker"]
+        direction TB
+        P1["Bộ xử lý matching<br/>song song 2"]
+        P2["Bộ xử lý mail<br/>song song 20"]
+        P3["Bộ xử lý maintenance<br/>song song 1"]
+    end
+
+    PG[("postgres")]
+    SMTP["Dịch vụ email"]
+
+    API --> Q1
+    API --> Q2
+    CRON --> Q3
+    Q1 --> P1
+    Q2 --> P2
+    Q3 --> P3
+    P1 --> PG
+    P2 --> SMTP
+    P3 --> PG
+```
+
+**Vì sao một container mà vẫn tách được ba hàng đợi:** BullMQ cho phép một tiến trình đăng ký nhiều `Worker`, mỗi cái gắn một hàng đợi và một mức song song riêng. Không cần ba container ở quy mô nhỏ.
+
+#### Khi nào cần thêm worker
+
+| Dấu hiệu | Việc cần làm |
+|---|---|
+| Hàng đợi `mail` tồn đọng, người dùng than không nhận được email xác thực | Tăng độ song song của `mail` lên 50 — rẻ nhất, chỉ đổi một con số |
+| Hàng đợi `matching` tồn đọng, gợi ý ghép đội tới chậm quá nửa ngày | Tăng độ song song `matching` lên bằng số nhân CPU, hoặc giãn lịch quét đêm |
+| Tăng độ song song rồi mà CPU máy đã chạm trần | Thêm container `worker` thứ hai — BullMQ tự chia việc, **không sợ hai worker làm trùng một việc** |
+| Tính điểm ghép đội chiếm hết CPU, ảnh hưởng tới `api` | Tách `matching` ra container riêng, giới hạn CPU cho nó bằng `cpus` của Docker |
+
+```yaml
+# docker-compose.yml — chặng 2: tách matching ra để nó không giành CPU với api
+services:
+  worker-mail:
+    command: node dist/worker.js --queues=mail,maintenance
+    deploy:
+      replicas: 1
+
+  worker-matching:
+    command: node dist/worker.js --queues=matching
+    deploy:
+      replicas: 1
+      resources:
+        limits:
+          cpus: '1.5'        # chặn không cho nó ăn hết CPU của api
+```
+
+> **An toàn khi chạy nhiều worker:** BullMQ dùng khoá nguyên tử trong Redis, mỗi việc chỉ được đúng một worker nhận. Thêm bao nhiêu worker cũng không sợ gửi email hai lần hay tạo gợi ý trùng — điều kiện là **mọi worker phải trỏ vào cùng một Redis**.
+
+**Số worker theo từng chặng:**
+
+| Chặng | Container worker | Cách chia |
+|---|---|---|
+| **1** | 1 | Một container phục vụ cả ba hàng đợi |
+| **2** | 1–2 | Tách `matching` ra riêng khi nó giành CPU với `api` |
+| **3** | 2–3 | `matching` nhân bản theo nhu cầu, `mail` thường chỉ cần một |
+| **4** | Theo dịch vụ | `matching` trở thành dịch vụ riêng với nhóm worker của nó |
+
+---
+
+### 7.3.2. Vì sao thiết kế sẵn cho nhiều máy ngay từ khi chỉ có một
+
 Hệ thống khởi đầu trên **một máy chủ** nhưng được thiết kế để tăng quy mô theo từng chặng mà **không phải viết lại**. Phần này nêu rõ chỗ nào đã sẵn sàng, chỗ nào sẽ chặn, và dấu hiệu nào cho biết đã tới lúc nâng cấp.
 
-### 7.3.1. Nguyên tắc nền — không có nguyên tắc này thì mọi chặng sau đều bế tắc
+### 7.3.3. Nguyên tắc nền — không có nguyên tắc này thì mọi chặng sau đều bế tắc
 
 | Nguyên tắc | Vì sao bắt buộc | Trạng thái trong thiết kế |
 |---|---|---|
@@ -215,14 +328,14 @@ Hệ thống khởi đầu trên **một máy chủ** nhưng được thiết k�
 
 > Năm nguyên tắc đầu nếu bỏ sót ngay từ đầu thì sau này phải sửa lại gần như toàn bộ tầng ứng dụng. Đây là lý do chúng được chốt ở giai đoạn thiết kế chứ không để "tính sau".
 
-### 7.3.2. Bốn chặng mở rộng
+### 7.3.4. Bốn chặng mở rộng
 
 ```mermaid
 flowchart LR
-    S1["<b>Chặng 1</b><br/>Một máy chủ<br/>— tới ~1.000 người dùng"]
-    S2["<b>Chặng 2</b><br/>Nhân bản ứng dụng<br/>— tới ~10.000"]
-    S3["<b>Chặng 3</b><br/>Tách tầng dữ liệu<br/>— tới ~100.000"]
-    S4["<b>Chặng 4</b><br/>Tách dịch vụ<br/>— trên 100.000"]
+    S1["<b>Chặng 1</b> — 1 máy<br/>Một máy chủ, 6 container<br/>tới ~1.000 người dùng"]
+    S2["<b>Chặng 2</b> — vẫn 1 máy<br/>Nhân bản ứng dụng<br/>tới ~10.000"]
+    S3["<b>Chặng 3</b> — 2 tới 4 máy<br/>Tách tầng dữ liệu<br/>tới ~100.000"]
+    S4["<b>Chặng 4</b> — từ 4 máy<br/>Tách dịch vụ<br/>trên 100.000"]
 
     S1 -->|"API chạm 70% CPU<br/>liên tục"| S2
     S2 -->|"Postgres thành<br/>nút thắt"| S3
@@ -235,7 +348,7 @@ Mọi container chạy chung một máy qua Docker Compose. Đủ cho giai đo�
 
 **Dấu hiệu cần chuyển chặng:** CPU container `api` trên 70% kéo dài, hoặc thời gian phản hồi trung bình vượt 2 giây (NFR-PERF-01).
 
-#### Chặng 2 — Nhân bản tầng ứng dụng
+#### Chặng 2 — Nhân bản tầng ứng dụng (vẫn trên một máy)
 
 ```mermaid
 flowchart TB
@@ -273,7 +386,9 @@ flowchart TB
     W2 --> PG
 ```
 
-Chỉ cần thêm bản sao vào khối `upstream` của Nginx — **không đổi một dòng mã ứng dụng** nhờ các nguyên tắc ở mục 7.3.1.
+Chỉ cần thêm bản sao vào khối `upstream` của Nginx — **không đổi một dòng mã ứng dụng** nhờ các nguyên tắc ở mục 7.3.3.
+
+**Vẫn chạy trên một máy chủ**, chỉ là máy to hơn (vd 4 nhân CPU, 8–16 GB RAM). Lý do: Node.js mặc định chỉ dùng **một nhân CPU** cho mỗi tiến trình, nên máy 4 nhân mà chạy một bản `api` thì phí 3 nhân. Chạy 3 bản sao là tận dụng hết. Đây là cách tăng năng lực rẻ nhất và không đụng gì tới kiến trúc.
 
 | Việc cần làm | Ghi chú |
 |---|---|
@@ -284,7 +399,7 @@ Chỉ cần thêm bản sao vào khối `upstream` của Nginx — **không đ�
 
 **Lưu ý về sticky session:** nếu dùng Redis adapter thì **không cần** cấu hình sticky. Nhưng nếu để Socket.IO rơi về chế độ long-polling (trình duyệt cũ, proxy chặn WebSocket) thì các yêu cầu polling của cùng một phiên phải về đúng một bản sao — lúc đó mới cần `ip_hash` trong Nginx.
 
-#### Chặng 3 — Tách và tăng cường tầng dữ liệu
+#### Chặng 3 — Tách và tăng cường tầng dữ liệu (bắt đầu cần nhiều máy)
 
 Khi Postgres thành nút thắt, làm theo thứ tự **từ rẻ tới đắt**:
 
@@ -340,7 +455,7 @@ flowchart TB
 
 > **Cảnh báo:** tách dịch vụ sớm là sai lầm phổ biến nhất. Một khối mã chia module rõ ràng chạy trên 3 máy xử lý tốt hơn nhiều so với 8 microservice mà đội ngũ chưa đủ người vận hành. Chỉ tách khi đo được rằng một module thực sự là nút thắt.
 
-### 7.3.3. Những gì cần đo trước khi quyết định nâng cấp
+### 7.3.5. Những gì cần đo trước khi quyết định nâng cấp
 
 Không nâng cấp theo cảm tính. Bốn nhóm chỉ số cần theo dõi từ ngày đầu:
 
@@ -350,9 +465,10 @@ Không nâng cấp theo cảm tính. Bốn nhóm chỉ số cần theo dõi từ
 | Ứng dụng | Thời gian phản hồi phân vị 95 | > 2 giây (NFR-PERF-01) |
 | Cơ sở dữ liệu | Số truy vấn chậm, số kết nối đang mở | Kết nối > 80% giới hạn pool |
 | Thời gian thực | Số kết nối WebSocket đồng thời | > 5.000 mỗi bản sao |
-| Hàng đợi | Độ dài hàng đợi, thời gian chờ việc | Việc chờ > 5 phút |
+| Hàng đợi `mail` | Độ dài hàng đợi, thời gian chờ việc | Việc chờ > 2 phút (người dùng đang đợi email) |
+| Hàng đợi `matching` | Độ dài hàng đợi, thời gian chạy mỗi đợt | Việc chờ > 6 giờ (không ai chờ gấp) |
 
-### 7.3.4. Bảng tổng kết — đã sẵn sàng và còn thiếu
+### 7.3.6. Bảng tổng kết — đã sẵn sàng và còn thiếu
 
 | Hạng mục | Tình trạng | Ghi chú |
 |---|---|---|
