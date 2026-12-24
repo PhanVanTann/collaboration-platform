@@ -21,7 +21,7 @@ Nền tảng mở cho mọi người, không chỉ sinh viên — không có bư
 | [Đặc tả yêu cầu phần mềm](docs/specification.md) | Phạm vi, đối tượng, yêu cầu chức năng và phi chức năng, luồng nghiệp vụ, quy tắc, kiến trúc, API |
 | [Đặc tả cơ sở dữ liệu](docs/database-schema.md) | 23 bảng, từng trường và ràng buộc, kèm lý do thiết kế |
 | [Sơ đồ quan hệ dữ liệu](docs/database-erd.md) | ERD dạng Mermaid, GitHub tự render thành hình |
-| [Bộ sơ đồ hệ thống](docs/diagrams.md) | 21 sơ đồ: use case (đầy đủ tác nhân, include/extend), tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
+| [Bộ sơ đồ hệ thống](docs/diagrams.md) | 24 sơ đồ: use case (tổng quan 1 trang + chi tiết), tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
 | [Thuật toán ghép đội](docs/matchmaking.md) | Công thức tính điểm khớp, xử lý người mới, chống lạm dụng |
 | [Bản mẫu giao diện](docs/mockups/) | 18 trang HTML tĩnh + quy ước thiết kế dùng chung |
 

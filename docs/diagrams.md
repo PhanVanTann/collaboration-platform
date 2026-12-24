@@ -4,7 +4,7 @@ Tất cả sơ đồ viết bằng Mermaid — GitHub, GitLab và VS Code (có t
 
 | Mục | Sơ đồ | Trả lời câu hỏi |
 |---|---|---|
-| [1](#1-sơ-đồ-use-case) | Use case (5 sơ đồ + 3 đặc tả chi tiết) | Ai làm được gì, các use case gọi nhau ra sao |
+| [1](#1-sơ-đồ-use-case) | Use case — 9 sơ đồ + bảng danh mục + 3 đặc tả | Ai làm được gì, các use case gọi nhau ra sao |
 | [2](#2-sơ-đồ-tuần-tự-sequence) | Tuần tự (sequence) | Các thành phần trao đổi với nhau theo thứ tự nào |
 | [3](#3-sơ-đồ-luồng-dữ-liệu-dfd) | Luồng dữ liệu (DFD) | Dữ liệu đi từ đâu tới đâu, lưu ở chỗ nào |
 | [4](#4-sơ-đồ-trạng-thái-state-machine) | Trạng thái | Một bản ghi đi qua những trạng thái nào |
@@ -13,7 +13,7 @@ Tất cả sơ đồ viết bằng Mermaid — GitHub, GitLab và VS Code (có t
 | [7](#7-sơ-đồ-lớp-class) | Lớp (class) | Các thực thể chính và quan hệ |
 | [8](#8-hành-trình-người-dùng) | Hành trình người dùng | Người dùng trải qua cảm xúc gì ở mỗi bước |
 
-Tổng cộng **21 sơ đồ**. Sơ đồ quan hệ dữ liệu chi tiết (ERD) nằm riêng ở [`database-erd.md`](./database-erd.md).
+Tổng cộng **24 sơ đồ**. Sơ đồ quan hệ dữ liệu chi tiết (ERD) nằm riêng ở [`database-erd.md`](./database-erd.md).
 
 **Quy ước đọc sơ đồ use case:**
 
@@ -21,262 +21,195 @@ Tổng cộng **21 sơ đồ**. Sơ đồ quan hệ dữ liệu chi tiết (ERD)
 |---|---|
 | Hình bo tròn dài `( )` | Tác nhân (actor) |
 | Hình bo tròn `( )` trong khung | Use case |
-| Mũi tên liền `──>` | Tác nhân thực hiện use case |
+| Đường nối không mũi tên `———` | Tác nhân thực hiện use case (association, không có chiều) |
 | Mũi tên đậm `══>` kèm "kế thừa" | Tổng quát hoá tác nhân — con làm được mọi việc của cha |
 | Mũi tên đứt `-. include .->` | Use case gốc **luôn** gọi use case con |
 | Mũi tên đứt `-. extend .->` | Use case mở rộng, chỉ chạy trong điều kiện nhất định |
+
+**Cách đọc mục 1:** xem [sơ đồ tổng quan 1.1](#11-sơ-đồ-tổng-quan--bản-in-một-trang-ngang) trước để nắm bức tranh chung (vừa một trang in ngang), rồi tra [bảng 1.3](#13-danh-mục-use-case-đầy-đủ) khi cần chi tiết từng use case, cuối cùng xem các sơ đồ 1.4–1.9 để hiểu use case nào gọi use case nào.
 
 ---
 
 ## 1. Sơ đồ use case
 
-### 1.1. Phân cấp tác nhân
+### 1.1. Sơ đồ tổng quan — bản in một trang ngang
 
-Tác nhân có quan hệ **tổng quát hoá** — tác nhân con làm được mọi việc của tác nhân cha, cộng thêm việc riêng. Nhờ vậy không phải vẽ lại các mũi tên trùng lặp.
-
-```mermaid
-flowchart TB
-    subgraph Nguoi["Tác nhân người dùng"]
-        direction TB
-        Khach(["Khách<br/><i>chưa đăng nhập</i>"])
-        TV(["Thành viên<br/><i>đã đăng nhập</i>"])
-        Ungvien(["Người xin tham gia"])
-        Chu(["Chủ dự án"])
-        TVN(["Thành viên nhóm"])
-        VIP(["Thành viên VIP"])
-        QT(["Quản trị viên"])
-    end
-
-    subgraph Hethong["Tác nhân hệ thống (tự khởi xướng)"]
-        direction TB
-        BoGhep(["Bộ ghép đội<br/><i>worker nền</i>"])
-        BoTB(["Bộ thông báo<br/><i>worker nền</i>"])
-        Lich(["Lịch chạy định kỳ"])
-    end
-
-    subgraph Ngoai["Tác nhân ngoài (dịch vụ bên thứ ba)"]
-        direction TB
-        GG(["Google OAuth"])
-        Mail(["Dịch vụ gửi email"])
-        Pay(["Cổng thanh toán"])
-    end
-
-    TV ==>|kế thừa| Khach
-    Ungvien ==>|kế thừa| TV
-    Chu ==>|kế thừa| TV
-    TVN ==>|kế thừa| TV
-    VIP ==>|kế thừa| TV
-    QT ==>|kế thừa| TV
-
-    Lich -.->|kích hoạt| BoGhep
-    BoGhep -.->|phát sinh sự kiện| BoTB
-    BoTB -.->|gửi qua| Mail
-```
-
-**Giải thích vai trò:**
-
-| Tác nhân | Loại | Phát sinh khi | Ghi chú |
-|---|---|---|---|
-| Khách | Chính | Mặc định, chưa đăng nhập | Chỉ xem được nội dung công khai |
-| Thành viên | Chính | Đăng nhập thành công | Tác nhân cơ sở của mọi vai trò dưới |
-| Người xin tham gia | Chính | Gửi yêu cầu vào một dự án | Vai trò tạm thời, hết khi được duyệt hoặc bị từ chối |
-| Chủ dự án | Chính | Tạo một dự án | Có quyền trên **dự án của mình**, không phải toàn hệ thống |
-| Thành viên nhóm | Chính | Được duyệt vào một dự án | Quyền giới hạn trong phạm vi nhóm đó |
-| Thành viên VIP | Chính | Mua gói trả phí | Chỉ khác ở **giới hạn số lượng**, không có chức năng riêng biệt |
-| Quản trị viên | Chính | Hệ thống gán thủ công | Quản lý danh mục và xử lý vi phạm |
-| Bộ ghép đội | Hệ thống | Worker chạy nền | **Tự khởi xướng** việc tính điểm và tạo gợi ý |
-| Bộ thông báo | Hệ thống | Worker chạy nền | Nhận sự kiện từ các module, sinh thông báo |
-| Lịch chạy định kỳ | Hệ thống | Cron hằng đêm | Quét lại gợi ý, dọn dữ liệu hết hạn |
-| Google OAuth · Email · Thanh toán | Ngoài | Khi cần | Hệ thống gọi ra ngoài, không ngược lại (trừ webhook thanh toán) |
-
-> **Vì sao tách "Bộ ghép đội" thành tác nhân riêng:** nó không chỉ phản ứng với thao tác người dùng mà **tự chạy theo lịch và tự tạo dữ liệu mới** (gợi ý ghép đội). Theo UML, một thành phần tự khởi xướng hành vi thì vẽ như tác nhân chứ không phải use case.
-
----
-
-### 1.2. Bản đồ use case toàn hệ thống
+Gom 46 use case chi tiết thành **18 use case tổng quát** để vừa một trang khổ ngang. Tác nhân người dùng đặt bên trái, tác nhân hệ thống và dịch vụ ngoài đặt bên phải. Danh mục đầy đủ xem [bảng ở mục 1.3](#13-danh-mục-use-case-đầy-đủ).
 
 ```mermaid
 flowchart LR
-    Khach(["Khách"])
-    TV(["Thành viên"])
-    Ungvien(["Người xin<br/>tham gia"])
-    Chu(["Chủ dự án"])
-    TVN(["Thành viên<br/>nhóm"])
-    VIP(["VIP"])
-    QT(["Quản trị"])
-    BoGhep(["Bộ ghép đội"])
-    BoTB(["Bộ thông báo"])
-    GG(["Google OAuth"])
-    Pay(["Cổng<br/>thanh toán"])
+    K(["Khách"])
+    T(["Thành viên"])
+    C(["Chủ dự án"])
+    N(["Thành viên<br/>nhóm"])
 
-    subgraph SYS["Nền tảng Bảng Ghép Đội"]
+    subgraph S["HỆ THỐNG BẢNG GHÉP ĐỘI"]
         direction TB
-
-        subgraph UC_A["A. Tài khoản"]
-            A1("A1 Đăng ký tài khoản")
-            A2("A2 Đăng nhập")
-            A3("A3 Khôi phục mật khẩu")
-            A4("A4 Liên kết tài khoản Google")
-            A5("A5 Quản lý hồ sơ")
-            A6("A6 Quản lý kỹ năng")
-            A7("A7 Đặt trạng thái tìm nhóm")
-            A8("A8 Tạm ẩn / Xoá tài khoản")
-        end
-
-        subgraph UC_B["B. Khám phá"]
-            B1("B1 Xem dự án công khai")
-            B2("B2 Xem hồ sơ công khai")
-            B3("B3 Duyệt và lọc dự án")
-            B4("B4 Duyệt và lọc thành viên")
-            B5("B5 Tìm kiếm từ khoá")
-        end
-
-        subgraph UC_C["C. Dự án"]
-            C1("C1 Đăng dự án")
-            C2("C2 Quản lý vị trí tuyển")
-            C3("C3 Khai báo kỹ năng yêu cầu")
-            C4("C4 Sửa dự án")
-            C5("C5 Đổi trạng thái dự án")
-            C6("C6 Đánh dấu hoàn thành")
-        end
-
-        subgraph UC_D["D. Tham gia"]
-            D1("D1 Gửi yêu cầu tham gia")
-            D2("D2 Huỷ yêu cầu")
-            D3("D3 Duyệt yêu cầu")
-            D4("D4 Từ chối yêu cầu")
-            D5("D5 Mời người vào dự án")
-            D6("D6 Rời nhóm")
-        end
-
-        subgraph UC_E["E. Ghép đội tự động"]
-            E1("E1 Tính điểm khớp")
-            E2("E2 Tạo gợi ý ghép đội")
-            E3("E3 Phản hồi gợi ý")
-            E4("E4 Xem lý do khớp")
-            E5("E5 Tắt nhận gợi ý")
-        end
-
-        subgraph UC_F["F. Trao đổi"]
-            F1("F1 Chat nhóm dự án")
-            F2("F2 Nhắn tin riêng")
-            F3("F3 Xem hộp thư")
-            F4("F4 Đặt câu hỏi công khai")
-            F5("F5 Trả lời câu hỏi")
-        end
-
-        subgraph UC_G["G. Đánh giá"]
-            G1("G1 Đánh giá đồng đội")
-            G2("G2 Xem đánh giá nhận được")
-        end
-
-        subgraph UC_H["H. Hệ thống"]
-            H1("H1 Gửi thông báo")
-            H2("H2 Quản lý thông báo")
-            H3("H3 Mua gói thành viên")
-            H4("H4 Xem ai ghé hồ sơ")
-            H5("H5 Đẩy dự án lên đầu bảng")
-            H6("H6 Xử lý báo cáo vi phạm")
-            H7("H7 Quản lý danh mục kỹ năng, thẻ")
-        end
+        U1("1 Đăng ký / Đăng nhập")
+        U2("2 Quản lý hồ sơ và kỹ năng")
+        U3("3 Duyệt và tìm dự án")
+        U4("4 Duyệt và tìm thành viên")
+        U5("5 Đăng và quản lý dự án")
+        U6("6 Gửi yêu cầu tham gia")
+        U7("7 Duyệt / Từ chối yêu cầu")
+        U8("8 Mời người vào dự án")
+        U9("9 Phản hồi gợi ý ghép đội")
+        U10("10 Tính điểm và tạo gợi ý")
+        U11("11 Chat nhóm dự án")
+        U12("12 Nhắn tin riêng")
+        U13("13 Hỏi đáp công khai")
+        U14("14 Đánh giá đồng đội")
+        U15("15 Quản lý thông báo")
+        U16("16 Gửi thông báo")
+        U17("17 Mua gói thành viên")
+        U18("18 Quản trị danh mục và vi phạm")
     end
 
-    Khach --> A1
-    Khach --> A2
-    Khach --> A3
-    Khach --> B1
-    Khach --> B2
+    G(["Google<br/>OAuth"])
+    P(["Cổng<br/>thanh toán"])
+    BG(["Bộ ghép đội"])
+    BT(["Bộ thông báo"])
+    QT(["Quản trị"])
 
-    TV --> A4
-    TV --> A5
-    TV --> A6
-    TV --> A7
-    TV --> A8
-    TV --> B3
-    TV --> B4
-    TV --> B5
-    TV --> C1
-    TV --> F2
-    TV --> F3
-    TV --> F4
-    TV --> F5
-    TV --> E3
-    TV --> E4
-    TV --> E5
-    TV --> H2
-    TV --> H3
-    TV --> G2
+    K --- U1
+    K --- U3
+    T --- U2
+    T --- U4
+    T --- U5
+    T --- U6
+    T --- U9
+    T --- U12
+    T --- U13
+    T --- U15
+    T --- U17
+    C --- U7
+    C --- U8
+    N --- U11
+    N --- U14
 
-    Ungvien --> D1
-    Ungvien --> D2
-
-    Chu --> C2
-    Chu --> C3
-    Chu --> C4
-    Chu --> C5
-    Chu --> C6
-    Chu --> D3
-    Chu --> D4
-    Chu --> D5
-
-    TVN --> F1
-    TVN --> G1
-    TVN --> D6
-
-    VIP --> H4
-    VIP --> H5
-
-    QT --> H6
-    QT --> H7
-
-    BoGhep --> E1
-    BoGhep --> E2
-    BoTB --> H1
-
-    A2 <--> GG
-    H3 <--> Pay
+    U1 --- G
+    U17 --- P
+    U10 --- BG
+    U16 --- BT
+    U18 --- QT
 ```
+
+> Dùng đường nối không mũi tên theo đúng quy ước UML: quan hệ giữa tác nhân và use case là **association**, không có chiều. Chiều chỉ xuất hiện ở quan hệ include/extend giữa các use case (mục 1.4 trở đi).
 
 ---
 
-### 1.3. Quan hệ include / extend — nhóm Tham gia dự án
+### 1.2. Phân cấp tác nhân
+
+Tác nhân con làm được mọi việc của tác nhân cha, nên ở sơ đồ 1.1 không cần vẽ lại các đường trùng lặp.
 
 ```mermaid
-flowchart TB
-    Ungvien(["Người xin tham gia"])
-    Chu(["Chủ dự án"])
+flowchart BT
+    K(["Khách"])
+    T(["Thành viên"])
+    U(["Người xin<br/>tham gia"])
+    C(["Chủ dự án"])
+    N(["Thành viên nhóm"])
+    V(["VIP"])
+    QT(["Quản trị viên"])
 
-    subgraph G["D. Tham gia dự án"]
-        direction TB
+    T ==>|kế thừa| K
+    U ==>|kế thừa| T
+    C ==>|kế thừa| T
+    N ==>|kế thừa| T
+    V ==>|kế thừa| T
+    QT ==>|kế thừa| T
+```
 
-        D1("D1 Gửi yêu cầu tham gia")
-        I1("Xác thực phiên đăng nhập")
-        I2("Chọn vị trí muốn nhận")
-        I3("Kiểm tra lời nhắn ≥ 30 ký tự")
-        I4("Kiểm tra chưa có yêu cầu đang chờ")
-        I5("Kiểm tra vị trí còn chỗ")
-        X1("Nhắn riêng hỏi chủ dự án")
-        X2("Đặt câu hỏi công khai trước")
+| Tác nhân | Loại | Phát sinh khi | Phạm vi quyền |
+|---|---|---|---|
+| Khách | Chính | Mặc định, chưa đăng nhập | Chỉ xem nội dung công khai |
+| Thành viên | Chính | Đăng nhập thành công | Tác nhân cơ sở của mọi vai trò dưới |
+| Người xin tham gia | Chính | Gửi yêu cầu vào một dự án | Vai trò tạm thời, hết khi có kết quả |
+| Chủ dự án | Chính | Tạo một dự án | Chỉ trên **dự án của mình** |
+| Thành viên nhóm | Chính | Được duyệt vào một dự án | Chỉ trong phạm vi nhóm đó |
+| VIP | Chính | Mua gói trả phí | Khác ở **giới hạn số lượng**, không có chức năng riêng |
+| Quản trị viên | Chính | Hệ thống gán thủ công | Danh mục và xử lý vi phạm |
+| Bộ ghép đội | Hệ thống | Worker chạy nền | Tự tính điểm, tự tạo gợi ý |
+| Bộ thông báo | Hệ thống | Worker chạy nền | Nhận sự kiện, sinh thông báo |
+| Google · Email · Thanh toán | Ngoài | Khi cần | Hệ thống gọi ra, không ngược lại |
 
-        D3("D3 Duyệt yêu cầu")
-        D4("D4 Từ chối yêu cầu")
-        I6("Xem hồ sơ người gửi")
-        I7("Đối chiếu kỹ năng với vị trí")
-        I8("Nhập lý do từ chối")
-        X3("Hoàn tác quyết định")
+> **Vì sao Bộ ghép đội là tác nhân chứ không phải use case:** nó tự chạy theo lịch và tự tạo dữ liệu mới, không chờ người dùng bấm gì. Theo UML, thành phần tự khởi xướng hành vi thì vẽ như tác nhân.
 
-        SHARED("Thêm thành viên vào nhóm")
-        I9("Tạo bản ghi thành viên")
-        I10("Tăng số chỗ đã lấp")
-        I11("Thêm vào phòng chat nhóm")
-        I12("Huỷ gợi ý ghép đội còn treo")
-        I13("Gửi thông báo cho cả nhóm")
-    end
+---
 
-    Ungvien --> D1
-    Chu --> D3
-    Chu --> D4
+### 1.3. Danh mục use case đầy đủ
 
+46 use case chi tiết, gom thành 18 nhóm ở sơ đồ 1.1. Bảng dễ tra cứu hơn sơ đồ khi số lượng lớn.
+
+| Mã | Use case | Tác nhân | Thuộc nhóm ở sơ đồ 1.1 |
+|---|---|---|---|
+| A1 | Đăng ký tài khoản | Khách | 1 |
+| A2 | Đăng nhập email / Google | Khách | 1 |
+| A3 | Khôi phục mật khẩu | Khách | 1 |
+| A4 | Liên kết tài khoản Google | Thành viên | 1 |
+| A5 | Sửa thông tin hồ sơ | Thành viên | 2 |
+| A6 | Quản lý kỹ năng và mức độ | Thành viên | 2 |
+| A7 | Đặt trạng thái tìm nhóm | Thành viên | 2 |
+| A8 | Tạm ẩn hoặc xoá tài khoản | Thành viên | 2 |
+| B1 | Xem dự án công khai | Khách | 3 |
+| B2 | Xem hồ sơ công khai | Khách | 4 |
+| B3 | Lọc dự án theo loại, kỹ năng, thẻ | Thành viên | 3 |
+| B4 | Lọc người theo kỹ năng, trường, ngành | Thành viên | 4 |
+| B5 | Tìm kiếm theo từ khoá | Thành viên | 3, 4 |
+| C1 | Đăng dự án mới | Thành viên | 5 |
+| C2 | Thêm / sửa / xoá vị trí tuyển | Chủ dự án | 5 |
+| C3 | Khai báo kỹ năng yêu cầu cho vị trí | Chủ dự án | 5 |
+| C4 | Sửa thông tin dự án | Chủ dự án | 5 |
+| C5 | Đổi trạng thái dự án | Chủ dự án | 5 |
+| C6 | Đánh dấu dự án hoàn thành | Chủ dự án | 5 |
+| D1 | Gửi yêu cầu tham gia | Người xin tham gia | 6 |
+| D2 | Huỷ yêu cầu đang chờ | Người xin tham gia | 6 |
+| D3 | Duyệt yêu cầu | Chủ dự án | 7 |
+| D4 | Từ chối yêu cầu kèm lý do | Chủ dự án | 7 |
+| D5 | Mời người vào dự án | Chủ dự án | 8 |
+| D6 | Rời nhóm | Thành viên nhóm | 7 |
+| E1 | Tính điểm khớp | Bộ ghép đội | 10 |
+| E2 | Tạo gợi ý ghép đội | Bộ ghép đội | 10 |
+| E3 | Đồng ý gợi ý | Thành viên, Chủ dự án | 9 |
+| E4 | Từ chối gợi ý | Thành viên, Chủ dự án | 9 |
+| E5 | Xem lý do và điểm thành phần | Thành viên | 9 |
+| E6 | Tắt nhận gợi ý | Thành viên | 2 |
+| F1 | Gửi tin trong chat nhóm | Thành viên nhóm | 11 |
+| F2 | Nhắn tin riêng | Thành viên | 12 |
+| F3 | Xem hộp thư gộp | Thành viên | 12 |
+| F4 | Đánh dấu đã đọc hội thoại | Thành viên | 12 |
+| F5 | Đặt câu hỏi công khai | Thành viên | 13 |
+| F6 | Trả lời câu hỏi | Thành viên | 13 |
+| G1 | Đánh giá đồng đội | Thành viên nhóm | 14 |
+| G2 | Xem đánh giá nhận được | Thành viên | 14 |
+| H1 | Sinh và gửi thông báo | Bộ thông báo | 16 |
+| H2 | Xem và đánh dấu đã đọc thông báo | Thành viên | 15 |
+| H3 | Cài đặt thông báo email | Thành viên | 15 |
+| H4 | Mua / huỷ gói thành viên | Thành viên | 17 |
+| H5 | Xem ai ghé hồ sơ | VIP | 17 |
+| H6 | Đẩy dự án lên đầu bảng | VIP | 17 |
+| H7 | Xử lý báo cáo vi phạm | Quản trị | 18 |
+| H8 | Quản lý danh mục kỹ năng và thẻ | Quản trị | 18 |
+
+---
+
+### 1.4. Chi tiết — Gửi yêu cầu tham gia
+
+```mermaid
+flowchart LR
+    U(["Người xin<br/>tham gia"])
+    D1("D1 Gửi yêu cầu tham gia")
+
+    I1("Xác thực phiên")
+    I2("Chọn vị trí muốn nhận")
+    I3("Kiểm tra lời nhắn ≥ 30 ký tự")
+    I4("Kiểm tra không trùng yêu cầu")
+    I5("Kiểm tra vị trí còn chỗ")
+
+    X1("Nhắn riêng hỏi chủ dự án")
+    X2("Đặt câu hỏi công khai")
+
+    U --- D1
     D1 -. include .-> I1
     D1 -. include .-> I2
     D1 -. include .-> I3
@@ -284,170 +217,128 @@ flowchart TB
     D1 -. include .-> I5
     X1 -. extend .-> D1
     X2 -. extend .-> D1
-
-    D3 -. include .-> I6
-    D3 -. include .-> I7
-    D3 -. include .-> SHARED
-    X3 -. extend .-> D3
-
-    D4 -. include .-> I6
-    D4 -. include .-> I8
-    X3 -. extend .-> D4
-
-    SHARED -. include .-> I9
-    SHARED -. include .-> I10
-    SHARED -. include .-> I11
-    SHARED -. include .-> I12
-    SHARED -. include .-> I13
 ```
 
-**Hai điểm đáng chú ý:**
-
-1. **`Thêm thành viên vào nhóm` được tách riêng** vì nó là use case *dùng chung* của hai luồng khác nhau: duyệt yêu cầu (D3) và ghép đội thành công (E3). Nếu không tách, 5 bước con bên trong sẽ phải viết lặp ở hai nơi — và khi sửa một chỗ rất dễ quên chỗ còn lại.
-
-2. **`Hoàn tác quyết định` là `extend` chứ không phải `include`** vì nó chỉ xảy ra khi người dùng *chọn* hoàn tác. Luồng duyệt/từ chối vẫn hoàn chỉnh nếu không có nó.
+Hai use case mở rộng là **tuỳ chọn** — người dùng gửi thẳng yêu cầu được, không bắt buộc phải hỏi trước.
 
 ---
 
-### 1.4. Quan hệ include / extend — nhóm Dự án và Ghép đội
+### 1.5. Chi tiết — Duyệt và từ chối yêu cầu
 
 ```mermaid
-flowchart TB
-    Chu(["Chủ dự án"])
-    TV(["Thành viên"])
-    VIP(["VIP"])
-    BoGhep(["Bộ ghép đội"])
-    Lich(["Lịch chạy định kỳ"])
+flowchart LR
+    C(["Chủ dự án"])
+    D3("D3 Duyệt yêu cầu")
+    D4("D4 Từ chối yêu cầu")
 
-    subgraph GC["C. Dự án"]
-        direction TB
-        C1("C1 Đăng dự án")
-        c1("Nhập thông tin cơ bản")
-        c2("Khai báo vị trí cần tuyển")
-        c3("Khai báo kỹ năng yêu cầu<br/>cho từng vị trí")
-        c4("Gắn thẻ chủ đề")
-        c5("Tạo phòng chat nhóm")
-        cx1("Lưu nháp")
-        cx2("Xem trước bài đăng")
-        cx3("Đẩy lên đầu bảng")
+    I6("Xem hồ sơ người gửi")
+    I7("Đối chiếu kỹ năng với vị trí")
+    I8("Nhập lý do từ chối")
+    X3("Hoàn tác quyết định")
+    SH("Thêm thành viên vào nhóm")
 
-        C6("C6 Đánh dấu hoàn thành")
-        c6("Mở quyền đánh giá 30 ngày")
-        c7("Thông báo cả nhóm")
-    end
+    C --- D3
+    C --- D4
+    D3 -. include .-> I6
+    D3 -. include .-> I7
+    D3 -. include .-> SH
+    D4 -. include .-> I6
+    D4 -. include .-> I8
+    X3 -. extend .-> D3
+    X3 -. extend .-> D4
+```
 
-    subgraph GE["E. Ghép đội tự động"]
-        direction TB
-        E1("E1 Tính điểm khớp")
-        e1("Đọc kỹ năng và mức độ")
-        e2("Đọc kỹ năng vị trí yêu cầu")
-        e3("Đọc lịch sử hợp tác chung")
-        e4("Đọc điểm uy tín")
-        e5("Áp điểm phạt")
+`Nhập lý do từ chối` là **include** chứ không phải extend — từ chối mà không nêu lý do là trải nghiệm tệ nhất với người xin tham gia, nên bắt buộc (quy tắc FR-JOIN-07).
 
-        E2("E2 Tạo gợi ý ghép đội")
-        e6("Lọc điểm ≥ 55")
-        e7("Giới hạn 5 gợi ý mỗi người")
-        e8("Lưu lý do khớp")
+---
 
-        E3("E3 Phản hồi gợi ý")
-        e9("Kiểm tra trạng thái hai phía")
-        SHARED2("Thêm thành viên vào nhóm")
-        ex1("Xem điểm từng thành phần")
-    end
+### 1.6. Chi tiết — Thêm thành viên vào nhóm (use case dùng chung)
 
-    Chu --> C1
-    Chu --> C6
-    VIP --> cx3
-    TV --> E3
-    Lich --> E1
-    BoGhep --> E1
-    BoGhep --> E2
+```mermaid
+flowchart LR
+    D3("D3 Duyệt yêu cầu")
+    E3("E3 Đồng ý gợi ý<br/>đủ hai bên")
 
-    C1 -. include .-> c1
-    C1 -. include .-> c2
-    C1 -. include .-> c5
-    c2 -. include .-> c3
-    C1 -. include .-> c4
-    cx1 -. extend .-> C1
-    cx2 -. extend .-> C1
-    cx3 -. extend .-> C1
+    SH("Thêm thành viên<br/>vào nhóm")
 
-    C6 -. include .-> c6
-    C6 -. include .-> c7
+    S1("Tạo bản ghi thành viên")
+    S2("Tăng số chỗ đã lấp")
+    S3("Thêm vào phòng chat nhóm")
+    S4("Huỷ gợi ý còn treo")
+    S5("Thông báo cả nhóm")
+
+    D3 -. include .-> SH
+    E3 -. include .-> SH
+    SH -. include .-> S1
+    SH -. include .-> S2
+    SH -. include .-> S3
+    SH -. include .-> S4
+    SH -. include .-> S5
+```
+
+**Vì sao tách riêng một sơ đồ:** đây là use case được **hai luồng khác nhau cùng gọi** — duyệt yêu cầu (D3) và ghép đội thành công (E3). Nếu không tách, 5 bước con phải viết lặp ở hai chỗ, sửa một nơi rất dễ quên nơi còn lại. Năm bước này cũng chính là nội dung của một transaction duy nhất ở [sơ đồ tuần tự 2.1](#21-xin-tham-gia-và-được-duyệt).
+
+---
+
+### 1.7. Chi tiết — Ghép đội tự động
+
+```mermaid
+flowchart LR
+    L(["Lịch chạy<br/>định kỳ"])
+    BG(["Bộ ghép đội"])
+    T(["Thành viên"])
+
+    E1("E1 Tính điểm khớp")
+    E2("E2 Tạo gợi ý")
+    E3("E3 Phản hồi gợi ý")
+
+    e1("Đọc kỹ năng hai phía")
+    e2("Đọc lịch sử hợp tác chung")
+    e3("Đọc điểm uy tín")
+    e4("Áp điểm phạt")
+    e5("Lọc điểm ≥ 55")
+    e6("Kiểm tra trạng thái hai phía")
+    SH("Thêm thành viên vào nhóm")
+    x1("Xem điểm thành phần")
+
+    L --- E1
+    BG --- E1
+    BG --- E2
+    T --- E3
 
     E1 -. include .-> e1
     E1 -. include .-> e2
     E1 -. include .-> e3
     E1 -. include .-> e4
-    E1 -. include .-> e5
-
     E2 -. include .-> E1
-    E2 -. include .-> e6
-    E2 -. include .-> e7
-    E2 -. include .-> e8
-
-    E3 -. include .-> e9
-    e9 -. include .-> SHARED2
-    ex1 -. extend .-> E3
+    E2 -. include .-> e5
+    E3 -. include .-> e6
+    e6 -. include .-> SH
+    x1 -. extend .-> E3
 ```
 
-**Lưu ý về `c3` (khai báo kỹ năng yêu cầu):** nó `include` vào `c2` chứ không vào `C1` — tức là mỗi vị trí tuyển đều phải khai kỹ năng, không phải khai một lần cho cả dự án. Đây là điều kiện bắt buộc để `E1 Tính điểm khớp` hoạt động được.
-
-**`Thêm thành viên vào nhóm` xuất hiện lại ở đây** — cùng một use case với mục 1.3, chứng minh việc tách nó ra là đúng.
+`E2 Tạo gợi ý` **include** `E1 Tính điểm` — không thể tạo gợi ý mà chưa tính điểm. Còn `SH Thêm thành viên` chỉ chạy khi `e6` xác nhận cả hai phía đã đồng ý.
 
 ---
 
-### 1.5. Quan hệ include / extend — nhóm Trao đổi và Đánh giá
+### 1.8. Chi tiết — Trao đổi
 
 ```mermaid
-flowchart TB
-    TV(["Thành viên"])
-    TVN(["Thành viên nhóm"])
-    Khach(["Khách"])
-    BoTB(["Bộ thông báo"])
+flowchart LR
+    N(["Thành viên<br/>nhóm"])
+    T(["Thành viên"])
 
-    subgraph GF["F. Trao đổi"]
-        direction TB
-        F1("F1 Chat nhóm dự án")
-        F2("F2 Nhắn tin riêng")
-        f1("Kiểm tra quyền trong hội thoại")
-        f2("Lưu tin nhắn")
-        f3("Phát tin thời gian thực")
-        f4("Cập nhật số tin chưa đọc")
-        fx1("Tạo hội thoại mới nếu chưa có")
+    F1("F1 Chat nhóm dự án")
+    F2("F2 Nhắn tin riêng")
 
-        F4("F4 Đặt câu hỏi công khai")
-        F5("F5 Trả lời câu hỏi")
-        f5("Tính vào hồ sơ người trả lời")
-    end
+    f1("Kiểm tra quyền trong hội thoại")
+    f2("Lưu tin nhắn")
+    f3("Phát tin thời gian thực")
+    f4("Cập nhật số tin chưa đọc")
+    fx("Tạo hội thoại mới nếu chưa có")
 
-    subgraph GG2["G. Đánh giá"]
-        direction TB
-        G1("G1 Đánh giá đồng đội")
-        g1("Xác minh từng cùng nhóm")
-        g2("Kiểm tra không tự đánh giá mình")
-        g3("Lưu ở trạng thái chờ mở khoá")
-        g4("Kiểm tra phía kia đã gửi chưa")
-        g5("Mở khoá cả hai cùng lúc")
-        g6("Tính lại điểm uy tín")
-        gx1("Chọn nhãn điểm nổi bật")
-    end
-
-    subgraph GH["H. Thông báo"]
-        direction TB
-        H1("H1 Gửi thông báo")
-        h1("Gộp theo groupKey")
-        h2("Kiểm tra cài đặt email của người nhận")
-        hx1("Gửi email")
-    end
-
-    TVN --> F1
-    TV --> F2
-    TV --> F4
-    TV --> F5
-    Khach --> F4
-    BoTB --> H1
+    N --- F1
+    T --- F2
 
     F1 -. include .-> f1
     F1 -. include .-> f2
@@ -457,34 +348,45 @@ flowchart TB
     F2 -. include .-> f2
     F2 -. include .-> f3
     F2 -. include .-> f4
-    fx1 -. extend .-> F2
+    fx -. extend .-> F2
+```
 
-    F5 -. include .-> f5
+**Hai use case dùng chung cả 4 bước con** — đây là hệ quả trực tiếp của việc gộp chat nhóm và nhắn riêng vào một mô hình `Conversation`. Nếu tách thành hai bảng riêng, sơ đồ này sẽ có hai nhánh song song gần như giống hệt nhau, và mọi thay đổi phải sửa hai lần.
 
+`fx` là **extend** vì chỉ lần nhắn đầu tiên với một người mới phải tạo hội thoại. Chat nhóm không cần vì hội thoại tạo sẵn từ lúc đăng dự án.
+
+---
+
+### 1.9. Chi tiết — Đánh giá sau hợp tác
+
+```mermaid
+flowchart LR
+    N(["Thành viên<br/>nhóm"])
+    G1("G1 Đánh giá đồng đội")
+
+    g1("Xác minh từng cùng nhóm")
+    g2("Chặn tự đánh giá mình")
+    g3("Lưu ở trạng thái chờ")
+    g4("Kiểm tra phía kia đã gửi")
+    g5("Mở khoá cả hai cùng lúc")
+    g6("Tính lại điểm uy tín")
+    gx("Chọn nhãn điểm nổi bật")
+
+    N --- G1
     G1 -. include .-> g1
     G1 -. include .-> g2
     G1 -. include .-> g3
     G1 -. include .-> g4
     g4 -. include .-> g5
     g5 -. include .-> g6
-    gx1 -. extend .-> G1
-
-    H1 -. include .-> h1
-    H1 -. include .-> h2
-    hx1 -. extend .-> H1
-
-    F1 -.->|sinh sự kiện| H1
-    F5 -.->|sinh sự kiện| H1
-    G1 -.->|sinh sự kiện| H1
+    gx -. extend .-> G1
 ```
 
-**`F1` và `F2` dùng chung 4 use case con** (`f1`–`f4`) — đây là hệ quả trực tiếp của quyết định gộp chat nhóm và nhắn riêng vào một mô hình `Conversation`. Nếu tách thành hai bảng riêng thì sơ đồ này sẽ có hai nhánh song song gần như giống hệt nhau.
-
-**`fx1 Tạo hội thoại mới nếu chưa có` là `extend` của `F2`** vì lần nhắn đầu tiên với một người phải tạo hội thoại, các lần sau thì không. Chat nhóm (`F1`) không cần vì hội thoại đã tạo sẵn từ lúc đăng dự án.
+Chuỗi `g4 → g5 → g6` là cơ chế **mở khoá hai chiều**: chỉ khi cả hai phía cùng gửi thì đánh giá mới công khai và mới tính vào uy tín. Giấu kín trước đó để loại bỏ động cơ trả đũa.
 
 ---
 
-### 1.6. Đặc tả chi tiết use case trọng tâm
+### 1.10. Đặc tả chi tiết use case trọng tâm
 
 #### UC-D1 — Gửi yêu cầu tham gia
 
@@ -599,7 +501,6 @@ flowchart TB
 - **1a.** Quá 30 ngày → đóng quyền đánh giá, các đánh giá một phía vẫn được hiển thị
 
 ---
-
 ## 2. Sơ đồ tuần tự (sequence)
 
 ### 2.1. Xin tham gia và được duyệt
