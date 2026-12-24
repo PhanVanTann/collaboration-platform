@@ -10,7 +10,7 @@ Tài liệu này mô tả *hệ thống phải làm được gì* và *vì sao*.
 |---|---|
 | [`database-schema.md`](./database-schema.md) | Đặc tả 23 bảng dữ liệu, từng trường và ràng buộc |
 | [`database-erd.md`](./database-erd.md) | Sơ đồ quan hệ dữ liệu |
-| [`diagrams.md`](./diagrams.md) | Use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
+| [`diagrams/`](./diagrams/) | 24 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
 | [`matchmaking.md`](./matchmaking.md) | Thuật toán tính điểm ghép đội |
 | [`mockups/`](./mockups/) | 18 bản mẫu giao diện + quy ước thiết kế |
 
