@@ -370,3 +370,148 @@ Không nâng cấp theo cảm tính. Bốn nhóm chỉ số cần theo dõi từ
 | Giám sát và cảnh báo | ⬜ **Nên làm sớm** | Không đo được thì không biết khi nào cần nâng cấp |
 
 **Việc nên làm sớm nhất, ngay từ chặng 1:** dựng giám sát. Không có số liệu thì mọi quyết định nâng cấp đều là đoán mò, mà đoán sai ở tầng hạ tầng thì vừa tốn tiền vừa không giải quyết được vấn đề thật.
+
+---
+
+## 7.4. Cân bằng tải và tính sẵn sàng cao
+
+### 7.4.1. Ai đang làm cân bằng tải
+
+**Nginx vừa là reverse proxy vừa là bộ cân bằng tải** — từ chặng 2 trở đi, khối `upstream` có nhiều bản sao thì Nginx tự chia lưu lượng. Không cần thêm thành phần nào khác ở quy mô này.
+
+```nginx
+upstream api_app {
+    least_conn;                                   # xem giải thích ở 7.4.2
+    server api_1:4000 max_fails=3 fail_timeout=30s;
+    server api_2:4000 max_fails=3 fail_timeout=30s;
+    server api_3:4000 max_fails=3 fail_timeout=30s;
+    keepalive 32;                                 # tái dùng kết nối, giảm bắt tay TCP
+}
+```
+
+### 7.4.2. Chọn thuật toán chia tải — WebSocket đổi cách tính
+
+| Thuật toán | Cách hoạt động | Hợp với |
+|---|---|---|
+| `round_robin` (mặc định) | Lần lượt từng bản sao | REST API — mỗi yêu cầu ngắn, xong là đóng |
+| `least_conn` | Ưu tiên bản sao đang **ít kết nối đang mở** nhất | **WebSocket** — kết nối sống lâu |
+| `ip_hash` | Cùng IP luôn về cùng bản sao | Chỉ khi cần sticky session |
+
+> **Vì sao chọn `least_conn` cho hệ thống này:** round-robin đếm *số yêu cầu* đã chia, không đếm *số kết nối còn sống*. Với WebSocket giữ hàng giờ, sau một đợt khởi động lại bản sao, round-robin vẫn chia đều yêu cầu mới trong khi một bản sao có thể đang ôm 4.000 kết nối cũ còn bản sao vừa khởi động lại trống trơn. `least_conn` nhìn đúng vào số kết nối đang mở nên phân bố cân hơn.
+
+**Khi nào cần `ip_hash`:** chỉ khi Socket.IO rơi về chế độ long-polling (trình duyệt cũ hoặc proxy công ty chặn WebSocket). Lúc đó các yêu cầu polling của cùng một phiên phải về đúng một bản sao. Nếu dùng Redis adapter và WebSocket chạy bình thường thì **không cần sticky**, mà sticky còn làm phân bố tải lệch đi.
+
+### 7.4.3. Kiểm tra sức khoẻ — hạn chế của Nginx bản miễn phí
+
+Đây là chỗ dễ hiểu nhầm:
+
+| Loại kiểm tra | Nginx bản mã nguồn mở | Ghi chú |
+|---|---|---|
+| **Thụ động** (passive) | ✅ Có sẵn | Chỉ phát hiện lỗi **sau khi** đã có yêu cầu thật thất bại. `max_fails=3` nghĩa là 3 người dùng phải gặp lỗi trước khi Nginx loại bản sao đó ra |
+| **Chủ động** (active) | ❌ Không có | Chỉ có ở Nginx Plus (trả phí). Đây là loại tự gọi `/health` định kỳ để biết bản sao chết **trước khi** người dùng chạm vào |
+
+**Ba cách xử lý, chọn theo giai đoạn:**
+
+1. **Chấp nhận kiểm tra thụ động** (chặng 2) — đặt `max_fails=2 fail_timeout=10s` để loại nhanh. Vài người dùng gặp lỗi khi một bản sao chết, nhưng với quy mô này là chấp nhận được.
+2. **Dùng `healthcheck` của Docker Compose** — container không khoẻ thì Docker tự khởi động lại, Nginx không cần biết. Rẻ và hiệu quả cho một máy chủ.
+3. **Chuyển sang HAProxy** (chặng 3 trở đi) — kiểm tra chủ động có sẵn trong bản miễn phí, cộng thêm trang thống kê trực quan.
+
+```yaml
+# docker-compose.yml — cách 2, đơn giản nhất
+services:
+  api:
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/api/v1/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+```
+
+Nghĩa là cần thêm **endpoint `/api/v1/health`** ở NestJS — trả về trạng thái kết nối Postgres và Redis, không chỉ trả `200 OK` suông. Một bản sao mất kết nối cơ sở dữ liệu vẫn trả `200` ở tầng HTTP nhưng thực chất đã hỏng.
+
+### 7.4.4. Vấn đề điểm chết đơn lẻ
+
+Ở thiết kế hiện tại, **Nginx chết là cả hệ thống chết** — dù có 3 bản sao `api` khoẻ mạnh phía sau. Tương tự với Postgres và Redis: mỗi thứ chỉ có một bản.
+
+```mermaid
+flowchart TB
+    U["Người dùng"]
+
+    subgraph SPOF["Điểm chết đơn lẻ — chặng 1 và 2"]
+        N1["Nginx<br/>chỉ 1 bản"]
+        P1[("Postgres<br/>chỉ 1 bản")]
+        R1[("Redis<br/>chỉ 1 bản")]
+    end
+
+    subgraph OK["Đã dư thừa"]
+        A1["api #1"]
+        A2["api #2"]
+        A3["api #3"]
+    end
+
+    U --> N1
+    N1 --> A1
+    N1 --> A2
+    N1 --> A3
+    A1 --> P1
+    A1 --> R1
+```
+
+**Mức độ nghiêm trọng khác nhau, nên cách xử lý cũng khác:**
+
+| Thành phần | Hỏng thì sao | Khắc phục khi nào |
+|---|---|---|
+| **Nginx** | Mất toàn bộ dịch vụ | Chặng 3 — dựng 2 bản + IP ảo |
+| **Postgres** | Mất toàn bộ dịch vụ **và có nguy cơ mất dữ liệu** | Ưu tiên cao nhất — sao lưu hằng ngày từ chặng 1, thêm bản sao chờ ở chặng 3 |
+| **Redis** | Mất phiên đăng nhập (người dùng phải đăng nhập lại) và chat thời gian thực; dữ liệu chính vẫn an toàn | Chặng 3 — Redis Sentinel |
+| **Worker** | Thông báo và gợi ý ghép đội chậm, nhưng việc vẫn nằm trong hàng đợi, không mất | Thấp — chạy 2 bản là đủ |
+
+> **Thứ tự ưu tiên đúng:** sao lưu Postgres quan trọng hơn mọi thứ khác. Nginx chết thì khởi động lại trong vài phút là xong; Postgres mất dữ liệu mà không có bản sao lưu thì **không có cách nào cứu**.
+
+### 7.4.5. Dựng Nginx dư thừa (chặng 3)
+
+```mermaid
+flowchart TB
+    U["Người dùng"]
+    DNS["DNS<br/>trỏ về IP ảo"]
+    VIP(["IP ảo — keepalived"])
+
+    N1["Nginx #1<br/>MASTER"]
+    N2["Nginx #2<br/>BACKUP"]
+
+    A1["api #1"]
+    A2["api #2"]
+    A3["api #3"]
+
+    U --> DNS
+    DNS --> VIP
+    VIP -->|đang giữ IP| N1
+    VIP -.->|tiếp quản khi #1 chết| N2
+
+    N1 --> A1
+    N1 --> A2
+    N1 --> A3
+    N2 -.-> A1
+    N2 -.-> A2
+    N2 -.-> A3
+```
+
+**Cách hoạt động:** `keepalived` cho hai máy Nginx cùng chia sẻ một **IP ảo** (VIP). Bình thường máy MASTER giữ IP và nhận toàn bộ lưu lượng; nếu nó chết, máy BACKUP tự tiếp quản IP trong vài giây. DNS luôn trỏ về IP ảo nên không cần đổi bản ghi DNS — đây là điểm mấu chốt, vì DNS có cache nên đổi bản ghi mất hàng chục phút mới lan hết.
+
+**Nếu chuyển lên nhà cung cấp đám mây** thì không cần tự dựng: dùng thẳng load balancer của họ (AWS ALB, Google Cloud LB, DigitalOcean LB). Họ lo dư thừa, kiểm tra sức khoẻ chủ động và chứng chỉ TLS — Nginx lúc đó lùi về làm việc nội bộ hoặc bỏ hẳn.
+
+### 7.4.6. Tóm tắt theo chặng
+
+| Chặng | Cân bằng tải | Kiểm tra sức khoẻ | Dư thừa |
+|---|---|---|---|
+| **1** — một máy | Không cần | `healthcheck` của Docker | Chỉ sao lưu Postgres |
+| **2** — nhiều bản ứng dụng | Nginx + `least_conn` | Thụ động (`max_fails`) + Docker healthcheck | Tầng ứng dụng đã dư thừa |
+| **3** — tách dữ liệu | Nginx hoặc HAProxy | Chủ động qua HAProxy | 2 Nginx + VIP · Postgres có bản sao chờ · Redis Sentinel |
+| **4** — nhiều dịch vụ | Load balancer của nhà cung cấp hoặc Ingress của Kubernetes | Nhà cung cấp lo | Toàn bộ các tầng |
+
+**Việc cần làm ngay ở chặng 1** dù chưa có bộ cân bằng tải nào: viết endpoint `/api/v1/health` kiểm tra thật (Postgres + Redis) và bật `healthcheck` trong Docker Compose. Hai thứ này rẻ, làm một lần, và là điều kiện cần cho mọi chặng sau.

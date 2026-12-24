@@ -10,7 +10,7 @@ Tài liệu này mô tả *hệ thống phải làm được gì* và *vì sao*.
 |---|---|
 | [`database-schema.md`](./database-schema.md) | Đặc tả 23 bảng dữ liệu, từng trường và ràng buộc |
 | [`database-erd.md`](./database-erd.md) | Sơ đồ quan hệ dữ liệu |
-| [`diagrams/`](./diagrams/) | 27 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
+| [`diagrams/`](./diagrams/) | 29 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
 | [`matchmaking.md`](./matchmaking.md) | Thuật toán tính điểm ghép đội |
 | [`mockups/`](./mockups/) | 18 bản mẫu giao diện + quy ước thiết kế |
 
@@ -377,6 +377,9 @@ Nên v1 làm **gợi ý liên tục**: hệ thống tính sẵn theo định k�
 | NFR-OPS-04 | Chạy được bằng Docker để môi trường phát triển giống môi trường thật |
 | NFR-OPS-05 | Chỉ container Nginx phơi cổng ra Internet; postgres, redis, worker không lộ cổng |
 | NFR-OPS-06 | Chứng chỉ TLS tự gia hạn, không cần nạp lại ứng dụng |
+| NFR-OPS-07 | Có endpoint `/api/v1/health` kiểm tra thật kết nối Postgres và Redis, không chỉ trả 200 suông |
+| NFR-OPS-08 | Mỗi container khai báo `healthcheck`; container không khoẻ thì tự khởi động lại |
+| NFR-OPS-09 | Khi chạy nhiều bản sao, cân bằng tải dùng `least_conn` vì WebSocket giữ kết nối lâu |
 
 ---
 
