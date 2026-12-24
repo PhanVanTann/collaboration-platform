@@ -1,0 +1,548 @@
+<title>Thông Báo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --open-hi:#6B9C56;
+    --urgent:#AE4530;
+    --urgent-bg:#F3E0D5;
+    --info:#5A6B8C;
+    --info-bg:#DFE5EE;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:860px;margin:0 auto;padding:0 28px;}
+
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .topbar-right{display:flex;align-items:center;gap:13px;flex:0 0 auto;}
+  .bell-btn{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    width:40px;height:40px;cursor:pointer;
+    background:var(--accent);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+  }
+  .bell-btn svg{width:20px;height:20px;display:block;}
+  .bell-badge{
+    position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;
+    display:flex;align-items:center;justify-content:center;padding:0 4px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    color:var(--panel-hi);background:var(--urgent);border:2px solid var(--panel);
+  }
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+
+  .page-head{padding:26px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;}
+  .page-head h1{font-size:clamp(20px,2.8vw,26px);margin:0 0 7px;font-weight:800;}
+  .page-head .sub{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);margin:0;}
+  .head-actions{display:flex;gap:9px;flex-wrap:wrap;}
+  .mark-all{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-lo);
+    background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;
+  }
+  .mark-all:hover{color:var(--ink);}
+  .mark-all:disabled{color:var(--ink-dim);cursor:default;text-decoration:none;}
+
+  .filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;}
+  .filter-tab{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:7px 12px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .filter-tab[aria-selected="true"]{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 1px 1px 0 var(--accent-lo);
+  }
+  .filter-tab .n{opacity:0.75;}
+
+  /* ---------- danh sách ---------- */
+  .feed{padding:0;position:relative;margin-bottom:56px;}
+  .feed::before, .feed::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;z-index:2;
+    border-color:var(--accent-lo);
+  }
+  .feed::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .feed::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+
+  .day{
+    padding:11px 18px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-dim);
+    background:var(--panel-hi);border-bottom:2px solid var(--panel-lo);
+    border-top:2px solid var(--panel-lo);
+  }
+  .day:first-child{border-top:none;}
+
+  .note{
+    display:flex;gap:13px;align-items:flex-start;
+    padding:15px 18px;border-bottom:1px dashed var(--panel-lo);
+    position:relative;
+  }
+  .note:last-of-type{border-bottom:none;}
+  .note.unread{background:rgba(232,167,100,0.13);}
+  .note.unread:hover{background:rgba(232,167,100,0.2);}
+  .note:not(.unread):hover{background:rgba(253,248,232,0.5);}
+  @media (prefers-reduced-motion: no-preference){
+    .note{transition:background .15s ease, opacity .25s ease, transform .25s ease;}
+    .note.leaving{opacity:0;transform:translateX(16px);}
+  }
+
+  /* biểu tượng theo loại */
+  .n-icon{
+    width:34px;height:34px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid currentColor;
+  }
+  .n-icon svg{width:17px;height:17px;display:block;}
+  .n-icon.join{color:var(--accent-lo);background:var(--accent-hi);}
+  .n-icon.match{color:var(--open);background:var(--open-bg);}
+  .n-icon.msg{color:var(--info);background:var(--info-bg);}
+  .n-icon.qa{color:var(--accent-lo);background:var(--accent-hi);}
+  .n-icon.star{color:var(--accent-lo);background:var(--accent-hi);}
+  .n-icon.team{color:var(--open);background:var(--open-bg);}
+  .n-icon svg rect{fill:currentColor;}
+
+  .n-body{flex:1;min-width:0;}
+  .n-text{font-size:13.5px;line-height:1.6;margin:0 0 5px;}
+  .n-text b{font-weight:700;}
+  .n-meta{
+    font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);
+    display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+  }
+  .n-proj{color:var(--accent-lo);}
+  .n-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;}
+  .btn-yes{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:7px 12px;cursor:pointer;
+    color:#fff;background:var(--open);border:2px solid #3A5E2C;
+    box-shadow:inset 1px 1px 0 var(--open-hi), inset -1px -1px 0 #3A5E2C;
+  }
+  .btn-yes:active{box-shadow:inset 1px 1px 0 #3A5E2C, inset -1px -1px 0 var(--open-hi);}
+  .btn-no{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:7px 12px;cursor:pointer;
+    color:var(--urgent);background:transparent;border:2px solid var(--urgent);
+  }
+  .btn-no:hover{background:var(--urgent-bg);}
+
+  .n-dot{
+    flex:0 0 auto;align-self:center;width:9px;height:9px;
+    background:var(--urgent);border:1px solid var(--panel-lo);
+  }
+  .n-done{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:3px 8px;margin-top:11px;
+    display:inline-block;color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+
+  .avatar{
+    width:22px;height:22px;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);
+  }
+
+  .empty{padding:40px 24px;text-align:center;font-size:13.5px;color:var(--ink-dim);line-height:1.65;}
+  .feed-foot{
+    padding:13px;text-align:center;border-top:2px solid var(--panel-lo);
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);
+  }
+  .feed-foot a{color:var(--accent-lo);text-decoration:none;font-weight:600;}
+  .feed-foot a:hover{text-decoration:underline;}
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab" href="#">Nhóm của tôi</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <div class="topbar-right">
+      <button class="bell-btn" aria-label="Thông báo — 5 chưa đọc">
+        <svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+          <rect x="10" y="1" width="4" height="2" fill="var(--accent-ink)"/>
+          <rect x="7" y="3" width="10" height="2" fill="var(--accent-ink)"/>
+          <rect x="5" y="5" width="14" height="9" fill="var(--accent-hi)"/>
+          <rect x="5" y="5" width="14" height="2" fill="var(--accent-ink)"/>
+          <rect x="3" y="14" width="18" height="2" fill="var(--accent-ink)"/>
+          <rect x="2" y="16" width="20" height="2" fill="var(--accent-ink)"/>
+          <rect x="9" y="19" width="6" height="2" fill="var(--accent-ink)"/>
+          <rect x="10" y="21" width="4" height="2" fill="var(--accent-ink)"/>
+        </svg>
+        <span class="bell-badge hud" id="bellBadge">5</span>
+      </button>
+      <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Thông báo</h1>
+        <p class="sub" id="pageSub">5 chưa đọc · 3 việc cần xử lý</p>
+      </div>
+      <div class="head-actions">
+        <button class="mark-all" id="markAll">Đánh dấu đã đọc tất cả</button>
+        <a class="cta ghost small" href="#">Cài đặt thông báo</a>
+      </div>
+    </div>
+
+    <div class="filter-row" role="tablist" aria-label="Lọc thông báo">
+      <button class="filter-tab" role="tab" aria-selected="true" data-filter="all">Tất cả</button>
+      <button class="filter-tab" role="tab" aria-selected="false" data-filter="unread">Chưa đọc <span class="n hud" id="nUnread">5</span></button>
+      <button class="filter-tab" role="tab" aria-selected="false" data-filter="action">Cần xử lý <span class="n hud" id="nAction">3</span></button>
+    </div>
+
+    <section class="feed bevel" id="feed">
+      <p class="day">Hôm nay</p>
+
+      <!-- gợi ý ghép đội: cần xử lý -->
+      <article class="note unread" data-kind="action">
+        <span class="n-icon match">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="1" y="3" width="5" height="2"/><rect x="1" y="7" width="5" height="2"/>
+            <rect x="1" y="11" width="5" height="2"/><rect x="10" y="5" width="5" height="2"/>
+            <rect x="10" y="9" width="5" height="2"/><rect x="7" y="7" width="2" height="2"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Đức Thịnh đã đồng ý ghép đội với bạn.</b> Bạn đồng ý nữa là vào nhóm ngay, không cần qua vòng duyệt.</p>
+          <div class="n-meta">
+            <span class="n-proj">Hệ thống đặt lịch khám bệnh</span>
+            <span>·</span><span>vị trí QA Tester</span>
+            <span>·</span><span>12 phút trước</span>
+          </div>
+          <div class="n-actions">
+            <button class="btn-yes" data-act="Đã vào nhóm">Đồng ý ghép đội</button>
+            <button class="btn-no" data-act="Đã bỏ qua">Bỏ qua</button>
+          </div>
+        </div>
+        <span class="n-dot" aria-label="Chưa đọc"></span>
+      </article>
+
+      <!-- yêu cầu tham gia: cần xử lý -->
+      <article class="note unread" data-kind="action">
+        <span class="n-icon join">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="5" y="1" width="6" height="5"/><rect x="3" y="7" width="10" height="2"/>
+            <rect x="2" y="9" width="12" height="5"/><rect x="6" y="10" width="4" height="4" fill="var(--accent-hi)"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Thanh Tùng xin tham gia</b> vị trí Frontend Developer, kèm lời nhắn và hồ sơ khớp 2/2 kỹ năng.</p>
+          <div class="n-meta">
+            <span class="avatar" style="--av:#4C7A3B">T</span>
+            <span class="n-proj">Website quản lý thư viện trường</span>
+            <span>·</span><span>2 giờ trước</span>
+          </div>
+          <div class="n-actions">
+            <button class="btn-yes" data-act="Đã duyệt vào nhóm">Duyệt</button>
+            <button class="btn-no" data-act="Đã từ chối">Từ chối</button>
+          </div>
+        </div>
+        <span class="n-dot" aria-label="Chưa đọc"></span>
+      </article>
+
+      <!-- tin nhắn gộp -->
+      <article class="note unread" data-kind="info">
+        <span class="n-icon msg">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="1" y="2" width="14" height="9"/><rect x="3" y="11" width="4" height="2"/>
+            <rect x="3" y="13" width="2" height="2"/>
+            <rect x="3" y="4" width="10" height="2" fill="var(--info-bg)"/>
+            <rect x="3" y="7" width="6" height="2" fill="var(--info-bg)"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Nhóm Thư viện trường có 12 tin nhắn mới</b> từ Gia Bảo và Anh Tuấn.</p>
+          <div class="n-meta">
+            <span class="n-proj">Phòng tổ đội</span>
+            <span>·</span><span>3 giờ trước</span>
+          </div>
+        </div>
+        <span class="n-dot" aria-label="Chưa đọc"></span>
+      </article>
+
+      <!-- có người trả lời câu hỏi -->
+      <article class="note unread" data-kind="info">
+        <span class="n-icon qa">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="4" y="1" width="8" height="2"/><rect x="10" y="3" width="3" height="3"/>
+            <rect x="7" y="6" width="4" height="2"/><rect x="7" y="9" width="2" height="2"/>
+            <rect x="7" y="12" width="2" height="2"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Nhật Linh trả lời câu hỏi của bạn</b> về cách xử lý hàng đợi khi hai người cùng đặt mượn một cuốn sách.</p>
+          <div class="n-meta">
+            <span class="avatar" style="--av:#5A6B8C">N</span>
+            <span class="n-proj">Website quản lý thư viện trường</span>
+            <span>·</span><span>5 giờ trước</span>
+          </div>
+        </div>
+        <span class="n-dot" aria-label="Chưa đọc"></span>
+      </article>
+
+      <p class="day">Hôm qua</p>
+
+      <!-- nhận đánh giá -->
+      <article class="note unread" data-kind="info">
+        <span class="n-icon star">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="7" y="1" width="2" height="2"/><rect x="6" y="3" width="4" height="2"/>
+            <rect x="1" y="5" width="14" height="2"/><rect x="3" y="7" width="10" height="2"/>
+            <rect x="4" y="9" width="8" height="2"/><rect x="2" y="11" width="4" height="2"/>
+            <rect x="10" y="11" width="4" height="2"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Gia Bảo đánh giá bạn 5 sao:</b> "Chốt việc rõ ràng, giao phần nào xong phần đó đúng hẹn."</p>
+          <div class="n-meta">
+            <span class="avatar" style="--av:#4C7A3B">G</span>
+            <span class="n-proj">Hệ thống điểm danh bằng QR</span>
+            <span>·</span><span>hôm qua</span>
+          </div>
+        </div>
+        <span class="n-dot" aria-label="Chưa đọc"></span>
+      </article>
+
+      <!-- dự án hoàn thành: cần viết đánh giá -->
+      <article class="note" data-kind="action">
+        <span class="n-icon team">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="2" y="2" width="4" height="4"/><rect x="10" y="2" width="4" height="4"/>
+            <rect x="1" y="7" width="6" height="7"/><rect x="9" y="7" width="6" height="7"/>
+            <rect x="7" y="9" width="2" height="2"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Dự án Hệ thống điểm danh bằng QR đã hoàn thành.</b> Đánh giá 2 đồng đội để mở khoá đánh giá họ dành cho bạn.</p>
+          <div class="n-meta">
+            <span class="n-proj">Còn 28 ngày để đánh giá</span>
+            <span>·</span><span>hôm qua</span>
+          </div>
+          <div class="n-actions">
+            <button class="btn-yes" data-act="Đã gửi đánh giá">Viết đánh giá</button>
+          </div>
+        </div>
+      </article>
+
+      <p class="day">Tuần này</p>
+
+      <article class="note" data-kind="info">
+        <span class="n-icon team">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="2" y="2" width="4" height="4"/><rect x="10" y="2" width="4" height="4"/>
+            <rect x="1" y="7" width="6" height="7"/><rect x="9" y="7" width="6" height="7"/>
+            <rect x="7" y="9" width="2" height="2"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Anh Tuấn đã vào nhóm</b> ở vị trí Backend Developer.</p>
+          <div class="n-meta">
+            <span class="avatar" style="--av:#5A6B8C">A</span>
+            <span class="n-proj">Website quản lý thư viện trường</span>
+            <span>·</span><span>3 ngày trước</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="note" data-kind="info">
+        <span class="n-icon join">
+          <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+            <rect x="5" y="1" width="6" height="5"/><rect x="3" y="7" width="10" height="2"/>
+            <rect x="2" y="9" width="12" height="5"/><rect x="6" y="10" width="4" height="4" fill="var(--accent-hi)"/>
+          </svg>
+        </span>
+        <div class="n-body">
+          <p class="n-text"><b>Hải Yến từ chối yêu cầu tham gia của bạn:</b> "Vị trí Data Scientist vừa có người nhận, cảm ơn bạn đã quan tâm nhé."</p>
+          <div class="n-meta">
+            <span class="avatar" style="--av:#9C3B2A">H</span>
+            <span class="n-proj">Hackathon AI for Education 2026</span>
+            <span>·</span><span>4 ngày trước</span>
+          </div>
+        </div>
+      </article>
+
+      <p class="empty" id="emptyNote" hidden>Không có thông báo nào trong mục này.</p>
+
+      <p class="feed-foot">Thông báo cũ hơn 30 ngày sẽ tự xoá · <a href="#">Xem lưu trữ</a></p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var feed = document.getElementById('feed');
+  var emptyNote = document.getElementById('emptyNote');
+  var bellBadge = document.getElementById('bellBadge');
+  var nUnread = document.getElementById('nUnread');
+  var nAction = document.getElementById('nAction');
+  var pageSub = document.getElementById('pageSub');
+  var markAll = document.getElementById('markAll');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var currentFilter = 'all';
+
+  function notes(){
+    return Array.prototype.slice.call(feed.querySelectorAll('.note'));
+  }
+
+  function refreshCounts(){
+    var unread = notes().filter(function(n){ return n.classList.contains('unread'); }).length;
+    var action = notes().filter(function(n){ return n.dataset.kind === 'action'; }).length;
+
+    nUnread.textContent = unread;
+    nAction.textContent = action;
+    pageSub.textContent = unread + ' chưa đọc · ' + action + ' việc cần xử lý';
+
+    if(unread > 0){ bellBadge.hidden = false; bellBadge.textContent = unread; }
+    else bellBadge.hidden = true;
+
+    markAll.disabled = unread === 0;
+    markAll.textContent = unread === 0 ? 'Đã đọc hết' : 'Đánh dấu đã đọc tất cả';
+  }
+
+  /* lọc — ẩn luôn cả dải ngày không còn thông báo nào bên dưới */
+  function applyFilter(){
+    var shown = 0;
+    notes().forEach(function(n){
+      var ok = currentFilter === 'all'
+        || (currentFilter === 'unread' && n.classList.contains('unread'))
+        || (currentFilter === 'action' && n.dataset.kind === 'action');
+      n.hidden = !ok;
+      if(ok) shown++;
+    });
+
+    feed.querySelectorAll('.day').forEach(function(day){
+      var any = false;
+      var el = day.nextElementSibling;
+      while(el && !el.classList.contains('day')){
+        if(el.classList.contains('note') && !el.hidden){ any = true; break; }
+        el = el.nextElementSibling;
+      }
+      day.hidden = !any;
+    });
+
+    emptyNote.hidden = shown > 0;
+  }
+
+  /* bấm vào thông báo → coi như đã đọc */
+  feed.addEventListener('click', function(e){
+    var note = e.target.closest('.note');
+    if(!note) return;
+
+    var actBtn = e.target.closest('[data-act]');
+    if(actBtn){
+      /* xử lý xong thì thay cụm nút bằng dấu xác nhận, hết là việc cần làm */
+      var done = document.createElement('span');
+      done.className = 'n-done';
+      done.textContent = actBtn.dataset.act;
+      note.querySelector('.n-actions').replaceWith(done);
+      note.dataset.kind = 'info';
+    }
+
+    if(note.classList.contains('unread')){
+      note.classList.remove('unread');
+      var dot = note.querySelector('.n-dot');
+      if(dot) dot.remove();
+    }
+    refreshCounts();
+    if(currentFilter !== 'all') applyFilter();
+  });
+
+  markAll.addEventListener('click', function(){
+    notes().forEach(function(n){
+      n.classList.remove('unread');
+      var dot = n.querySelector('.n-dot');
+      if(dot) dot.remove();
+    });
+    refreshCounts();
+    if(currentFilter === 'unread') applyFilter();
+  });
+
+  document.querySelectorAll('[data-filter]').forEach(function(tab){
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('[data-filter]').forEach(function(t){
+        t.setAttribute('aria-selected', String(t === tab));
+      });
+      currentFilter = tab.dataset.filter;
+      applyFilter();
+    });
+  });
+
+  refreshCounts();
+  applyFilter();
+})();
+</script>

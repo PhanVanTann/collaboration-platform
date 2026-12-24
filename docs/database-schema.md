@@ -1,6 +1,6 @@
 # Đặc tả cơ sở dữ liệu — Nền tảng kết nối dự án
 
-Phạm vi: nền tảng mở (không giới hạn sinh viên) để đăng dự án, tìm người cộng tác, nhắn tin (chat nhóm và nhắn riêng), hỏi-đáp công khai và đánh giá sau hợp tác. 20 bảng, 29 khóa ngoại. Xem sơ đồ trực quan tại artifact "Sơ Đồ Quan Hệ Dữ Liệu".
+Phạm vi: nền tảng mở (không giới hạn sinh viên) để đăng dự án, tìm người cộng tác, nhắn tin (chat nhóm và nhắn riêng), ghép đội tự động, hỏi-đáp công khai, thông báo và đánh giá sau hợp tác. 23 bảng, 37 khóa ngoại. Xem sơ đồ trực quan tại artifact "Sơ Đồ Quan Hệ Dữ Liệu".
 
 Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho phép null; `PK` = khóa chính, `FK` = khóa ngoại, `U` = ràng buộc unique.
 
@@ -21,6 +21,9 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 | bio | string? | | Giới thiệu bản thân |
 | schoolId | uuid? | FK → School.id | Optional, không bắt buộc, không gate tính năng |
 | majorId | uuid? | FK → Major.id | Optional |
+| availability | enum | LOOKING / BUSY / CLOSED | Trạng thái tìm nhóm. `CLOSED` = ẩn khỏi cả gợi ý lẫn tìm kiếm |
+| weeklyHours | int? | | Số giờ rảnh mỗi tuần — chủ dự án quan tâm gần ngang kỹ năng |
+| matchOptIn | bool | mặc định true | Có nhận gợi ý ghép đội tự động hay không |
 | createdAt | datetime | | |
 | updatedAt | datetime | | |
 
@@ -75,6 +78,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 |---|---|---|---|
 | userId | uuid | PK, FK → User.id | |
 | skillId | uuid | PK, FK → Skill.id | |
+| level | int | 1–5 | Mức thành thạo người dùng tự đánh giá — cần cho việc so khớp với yêu cầu của vị trí |
 
 **Khoá chính:** composite (userId, skillId).
 
@@ -186,7 +190,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 | slotsFilled | int | | Số lượng đã có |
 | createdAt | datetime | | |
 
-**Quan hệ:** thuộc về 1 Project; được JoinRequest và ProjectMember tham chiếu optional.
+**Quan hệ:** thuộc về 1 Project; có nhiều RoleSkill (kỹ năng yêu cầu); được JoinRequest, ProjectMember và MatchSuggestion tham chiếu.
 
 ---
 
@@ -276,7 +280,94 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ---
 
-## 18. Review
+## 18. RoleSkill
+
+**Mục đích:** Kỹ năng mà một vị trí tuyển dụng yêu cầu. Không có bảng này thì không thể so khớp kỹ năng tự động — không thể đoán "Frontend Developer" cần React hay Vue từ chữ trong `title`.
+
+| Trường | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| roleId | uuid | PK, FK → ProjectRole.id | |
+| skillId | uuid | PK, FK → Skill.id | |
+| minLevel | int | mặc định 1 | Mức tối thiểu mong muốn (so với `UserSkill.level`) |
+| required | bool | mặc định true | `false` = biết thì tốt, không bắt buộc — tính trọng số nhẹ hơn khi chấm điểm |
+
+**Khoá chính:** composite (roleId, skillId).
+
+---
+
+## 19. MatchSuggestion
+
+**Mục đích:** Một gợi ý ghép đội tự động giữa một người và một vị trí trống của một dự án. **Chỉ khi cả hai phía cùng đồng ý thì hệ thống mới tự tạo `ProjectMember`** — khác với `JoinRequest` là luồng một chiều do người dùng chủ động khởi xướng. Xem [`matchmaking.md`](./matchmaking.md) để biết thuật toán tính điểm.
+
+| Trường | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | uuid | PK | |
+| projectId | uuid | FK → Project.id | |
+| roleId | uuid | FK → ProjectRole.id | Gợi ý luôn gắn với một vị trí cụ thể |
+| userId | uuid | FK → User.id | Người được gợi ý |
+| score | float | 0–100 | Điểm khớp tại thời điểm tính |
+| reasons | json | | Lý do hiển thị cho người dùng ("khớp 3/4 kỹ năng", "cùng ngành CNTT") |
+| breakdown | json | | Điểm thô từng thành phần — để chỉnh trọng số mà không phải tính lại |
+| userState | enum | PENDING / ACCEPTED / DECLINED | Phía người được gợi ý |
+| ownerState | enum | PENDING / ACCEPTED / DECLINED | Phía chủ dự án |
+| status | enum | OPEN / MATCHED / DECLINED / EXPIRED / STALE | Trạng thái tổng |
+| expiresAt | datetime | | Mặc định 7 ngày kể từ lúc tạo |
+| createdAt | datetime | | |
+| updatedAt | datetime | | |
+
+**Ràng buộc:** unique(projectId, roleId, userId) — không gợi ý trùng cùng một cặp.
+
+**Lưu ý ở tầng service:**
+- Khi `userState` và `ownerState` cùng là `ACCEPTED` → chuyển `status = MATCHED`, tạo `ProjectMember`, tăng `ProjectRole.slotsFilled`, thêm người đó vào `Conversation` của nhóm, gửi thông báo cho cả nhóm. Làm trong một transaction.
+- Một phía `DECLINED` → `status = DECLINED` ngay, không cần chờ phía kia.
+- `STALE` dành cho trường hợp vị trí đã đủ người qua luồng `JoinRequest` trước đó — phải tự huỷ gợi ý còn treo, tránh việc người dùng bấm đồng ý rồi mới báo hết chỗ.
+- Luôn kiểm tra `matchOptIn` và `availability` của người dùng trước khi tạo gợi ý.
+
+---
+
+## 20. Notification
+
+**Mục đích:** Thông báo gửi tới một người dùng. Gần như mọi luồng đều cần: yêu cầu tham gia được duyệt, gợi ý ghép đội mới, có người trả lời câu hỏi, nhận đánh giá, thành viên mới vào nhóm.
+
+| Trường | Kiểu | Ràng buộc | Mô tả |
+|---|---|---|---|
+| id | uuid | PK | |
+| userId | uuid | FK → User.id | Người **nhận** thông báo |
+| type | enum | xem bảng dưới | Quyết định biểu tượng, câu chữ và đường dẫn |
+| actorId | uuid? | FK → User.id | Người **gây ra** sự kiện. Null với thông báo do hệ thống sinh (vd gợi ý ghép đội) |
+| projectId | uuid? | FK → Project.id | Dự án liên quan, nếu có |
+| payload | json | | Dữ liệu kèm để dựng câu thông báo và đường dẫn (id hội thoại, id gợi ý, tên vị trí…) |
+| groupKey | string? | | Khoá gộp — nhiều sự kiện cùng loại gộp thành một dòng thay vì spam |
+| readAt | datetime? | | Null = chưa đọc |
+| createdAt | datetime | | |
+
+**Index:** `(userId, readAt, createdAt)` — truy vấn chính luôn là "thông báo chưa đọc của tôi, mới nhất trước".
+
+### Các loại thông báo
+
+| `type` | Gửi cho ai | Có nút hành động |
+|---|---|---|
+| `JOIN_REQUEST_RECEIVED` | Chủ dự án | Duyệt / Từ chối |
+| `JOIN_REQUEST_APPROVED` | Người xin tham gia | Vào phòng tổ đội |
+| `JOIN_REQUEST_REJECTED` | Người xin tham gia | — |
+| `MATCH_SUGGESTED` | Cả hai phía | Đồng ý / Bỏ qua |
+| `MATCH_ACCEPTED_BY_OTHER` | Phía còn lại | Đồng ý / Bỏ qua |
+| `MATCH_COMPLETED` | Cả nhóm | Vào phòng tổ đội |
+| `MESSAGE_RECEIVED` | Người trong hội thoại | Mở hội thoại |
+| `QUESTION_ANSWERED` | Người đặt câu hỏi | Xem câu trả lời |
+| `REVIEW_RECEIVED` | Người được đánh giá | Xem hồ sơ |
+| `PROJECT_COMPLETED` | Cả nhóm | Viết đánh giá |
+| `MEMBER_JOINED` / `MEMBER_LEFT` | Cả nhóm | — |
+
+**Vì sao `readAt` là datetime chứ không phải cờ `isRead`:** biết được đọc lúc nào (phục vụ thống kê và sắp xếp), mà truy vấn chưa đọc vẫn gọn — `readAt IS NULL`.
+
+**Vì sao dùng `payload` JSON thay vì nhiều khoá ngoại:** mỗi loại thông báo cần dữ liệu khác nhau (hội thoại, gợi ý, câu hỏi, đánh giá). Nếu tách thành cột FK riêng cho từng loại thì bảng có gần chục cột lúc nào cũng null. Đánh đổi: mất ràng buộc toàn vẹn ở tầng CSDL, nên khi xoá dự án hoặc hội thoại phải dọn thông báo liên quan ở tầng service.
+
+**Gộp thông báo (`groupKey`):** 12 tin nhắn trong một hội thoại chỉ sinh **một** dòng "Nhóm Thư viện trường có 12 tin mới" chứ không phải 12 dòng. Quy ước khoá: `<type>:<đối tượng>`, ví dụ `MESSAGE_RECEIVED:conv_abc123`. Khi có sự kiện trùng khoá mà dòng cũ chưa đọc thì cập nhật dòng cũ (tăng bộ đếm trong `payload`, dời `createdAt`) thay vì chèn dòng mới.
+
+---
+
+## 21. Review
 
 **Mục đích:** Đánh giá qua lại giữa các thành viên sau khi hợp tác trong một Project — tăng uy tín, giảm tài khoản ảo/spam.
 
@@ -294,7 +385,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ---
 
-## 19. ProjectQuestion
+## 22. ProjectQuestion
 
 **Mục đích:** Câu hỏi công khai gắn với một Project — ai cũng xem/hỏi được (không chỉ thành viên), hiển thị ngay dưới mô tả dự án. Mục tiêu: người đang gặp vấn đề hỏi ở đây, cộng đồng rộng hơn vào trả lời, giúp tích luỹ kinh nghiệm — khác hẳn Message (chat riêng tư nội bộ).
 
@@ -312,7 +403,7 @@ Quy ước: `uuid` = khóa chính dạng UUID; `?` sau kiểu dữ liệu = cho 
 
 ---
 
-## 20. ProjectAnswer
+## 23. ProjectAnswer
 
 **Mục đích:** Câu trả lời cho một ProjectQuestion. Tách riêng khỏi Question (không gộp chung 1 bảng tự tham chiếu) để mô hình rõ ràng kiểu Stack Overflow: 1 câu hỏi — nhiều câu trả lời phẳng, không lồng nhiều cấp.
 

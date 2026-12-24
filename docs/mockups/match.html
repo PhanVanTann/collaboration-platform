@@ -1,0 +1,628 @@
+<title>Ghép Đội</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --open-hi:#6B9C56;
+    --urgent:#AE4530;
+    --urgent-bg:#F3E0D5;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 28px;}
+
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+
+  .page-head{padding:26px 0 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;}
+  .page-head h1{
+    font-size:clamp(21px,3vw,27px);margin:0 0 8px;font-weight:800;
+    text-shadow:1px 1px 0 var(--accent-lo), 2px 2px 0 var(--accent-lo), 3px 3px 6px rgba(74,54,32,0.22);
+  }
+  .page-head p{font-size:13.5px;color:var(--ink-dim);margin:0;max-width:58ch;line-height:1.6;}
+
+  /* trạng thái sẵn sàng */
+  .ready{padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .ready-label{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);}
+  .seg{display:flex;}
+  .seg button{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:7px 13px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-right-width:0;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .seg button:last-child{border-right-width:2px;}
+  .seg button[aria-pressed="true"]{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 1px 1px 0 var(--accent-lo);
+  }
+  .ready-note{font-size:12.5px;color:var(--ink-dim);flex:1;min-width:180px;line-height:1.5;}
+
+  /* ---------- thẻ gợi ý ---------- */
+  .match-list{display:flex;flex-direction:column;gap:20px;padding-bottom:56px;}
+  .match{padding:0;position:relative;overflow:hidden;}
+  .match::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:9px;z-index:2;
+    background-image:repeating-linear-gradient(90deg, var(--accent-lo) 0 7px, var(--accent) 7px 14px);
+    border-bottom:2px solid var(--accent-lo);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .match{transition:opacity .28s ease, transform .28s ease;}
+    .match.leaving{opacity:0;transform:translateX(20px);}
+  }
+
+  .m-body{padding:22px 22px 18px;}
+
+  /* điểm khớp */
+  .m-score-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+  .score-dial{
+    width:62px;height:62px;flex:0 0 auto;position:relative;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--panel-hi);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .score-num{font-family:"JetBrains Mono",monospace;font-size:20px;font-weight:600;line-height:1;}
+  .score-max{font-family:"JetBrains Mono",monospace;font-size:9px;color:var(--ink-dim);position:absolute;bottom:6px;}
+  .m-headline{flex:1;min-width:200px;}
+  .m-kicker{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--accent-lo);margin:0 0 6px;
+  }
+  .m-title{font-size:17px;font-weight:800;margin:0;line-height:1.3;}
+
+  /* hai phía */
+  .pair{display:flex;gap:0;align-items:stretch;flex-wrap:wrap;margin-bottom:16px;}
+  .side{
+    flex:1 1 230px;padding:14px 16px;
+    background:var(--panel-hi);border:1px solid var(--panel-lo);
+  }
+  .side + .side{border-left:none;}
+  @media (max-width:620px){ .side + .side{border-left:1px solid var(--panel-lo);border-top:none;} }
+  .side-label{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.07em;text-transform:uppercase;color:var(--ink-dim);margin:0 0 9px;
+  }
+  .side-who{display:flex;gap:11px;align-items:flex-start;}
+  .avatar{
+    display:flex;align-items:center;justify-content:center;
+    font-family:"JetBrains Mono",monospace;font-weight:600;color:#fff;
+    background:var(--av,var(--accent-lo));border:1px solid var(--panel-lo);flex:0 0 auto;
+  }
+  .avatar.lg{width:40px;height:40px;font-size:16px;}
+  .side-main{flex:1;min-width:0;}
+  .side-name{font-size:14px;font-weight:700;margin:0 0 3px;}
+  .side-meta{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);line-height:1.5;}
+  .side-role{
+    display:inline-block;margin-top:8px;
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;padding:3px 8px;
+    color:var(--accent-ink);background:var(--accent);border:1px solid var(--accent-lo);
+  }
+
+  /* lý do khớp */
+  .reasons{margin-bottom:15px;}
+  .reasons-title{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.07em;text-transform:uppercase;color:var(--ink-dim);
+    margin:0 0 10px;padding-bottom:7px;border-bottom:2px solid var(--panel-lo);position:relative;
+  }
+  .reasons-title::after{content:"";position:absolute;left:0;bottom:-2px;width:32px;height:2px;background:var(--accent-lo);}
+  .reason-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;}
+  .reason{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;}
+  .r-mark{width:12px;height:12px;flex:0 0 auto;margin-top:3px;border:2px solid;}
+  .r-mark.strong{background:var(--open);border-color:#3A5E2C;}
+  .r-mark.mid{background:var(--accent);border-color:var(--accent-lo);}
+  .r-mark.weak{background:var(--panel);border-color:var(--panel-lo);}
+  .reason b{font-weight:700;}
+
+  /* bảng điểm thành phần */
+  .breakdown{margin-bottom:15px;}
+  .bd-toggle{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;color:var(--accent-lo);
+    background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;
+  }
+  .bd-toggle:hover{color:var(--ink);}
+  .bd-table{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+  .bd-row{display:flex;align-items:center;gap:10px;}
+  .bd-name{flex:0 0 132px;font-size:12px;color:var(--ink-dim);}
+  .bd-track{flex:1;height:10px;background:var(--panel-hi);border:1px solid var(--panel-lo);padding:1px;}
+  .bd-fill{height:100%;background:var(--accent);}
+  .bd-fill.hi{background:var(--open);}
+  .bd-val{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);width:52px;text-align:right;font-variant-numeric:tabular-nums;}
+
+  /* trạng thái hai phía */
+  .states{
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    padding:12px 15px;margin-bottom:15px;
+    background:var(--panel-hi);border:1px dashed var(--panel-lo);
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;
+  }
+  .state-pill{
+    font-weight:600;letter-spacing:0.04em;text-transform:uppercase;
+    padding:3px 8px;border:1px solid currentColor;
+  }
+  .state-pill.wait{color:var(--ink-dim);background:var(--panel);}
+  .state-pill.yes{color:var(--open);background:var(--open-bg);}
+  .state-sep{color:var(--ink-dim);}
+  .expires{margin-left:auto;color:var(--ink-dim);}
+  .expires.soon{color:var(--urgent);font-weight:600;}
+
+  .m-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .btn-yes{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:11px 18px;cursor:pointer;
+    color:#fff;background:var(--open);border:2px solid #3A5E2C;
+    box-shadow:inset 1px 1px 0 var(--open-hi), inset -1px -1px 0 #3A5E2C;
+  }
+  .btn-yes:active{box-shadow:inset 1px 1px 0 #3A5E2C, inset -1px -1px 0 var(--open-hi);}
+  .btn-no{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:11px 18px;cursor:pointer;
+    color:var(--urgent);background:transparent;border:2px solid var(--urgent);
+  }
+  .btn-no:hover{background:var(--urgent-bg);}
+  .link-action{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;text-decoration:none;
+    color:var(--accent-lo);margin-left:auto;
+  }
+  .link-action:hover{text-decoration:underline;}
+
+  /* kết quả ghép thành công */
+  .matched{
+    padding:20px 22px;text-align:center;
+    background:var(--open-bg);border-top:2px solid var(--open);
+  }
+  .matched-seal{
+    display:inline-flex;align-items:center;gap:8px;margin-bottom:11px;
+    font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;font-size:14px;
+    letter-spacing:0.03em;padding:7px 14px;
+    color:#fff;background:var(--open);border:2px solid #3A5E2C;
+    box-shadow:inset 1px 1px 0 var(--open-hi);
+  }
+  .matched p{font-size:13px;color:var(--ink);margin:0 auto 14px;max-width:44ch;line-height:1.6;}
+  .matched-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  @media (prefers-reduced-motion: no-preference){
+    .matched{animation:pop .32s cubic-bezier(.34,1.5,.64,1);}
+    @keyframes pop{from{opacity:0;transform:scale(0.97);}to{opacity:1;transform:none;}}
+  }
+
+  .empty{padding:34px 24px;text-align:center;font-size:13.5px;color:var(--ink-dim);line-height:1.65;}
+  .empty b{color:var(--ink);}
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab active" href="#">Ghép đội</a>
+      <a class="tab" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 class="display" style="font-size:23px;">GỢI Ý GHÉP ĐỘI</h1>
+        <p>Hệ thống tự tìm dự án khớp với kỹ năng và mối quan tâm của bạn. Cả bạn và chủ dự án cùng đồng ý thì vào nhóm luôn, không cần qua vòng xin duyệt.</p>
+      </div>
+    </div>
+
+    <section class="ready bevel">
+      <span class="ready-label">Trạng thái của bạn</span>
+      <div class="seg" role="group" aria-label="Trạng thái sẵn sàng">
+        <button type="button" aria-pressed="true" data-avail="LOOKING">Đang tìm nhóm</button>
+        <button type="button" aria-pressed="false" data-avail="BUSY">Đang bận</button>
+        <button type="button" aria-pressed="false" data-avail="CLOSED">Tắt gợi ý</button>
+      </div>
+      <p class="ready-note" id="readyNote">Đang nhận gợi ý. Hệ thống tính lại mỗi khi có dự án mới hoặc bạn cập nhật kỹ năng.</p>
+    </section>
+
+    <div class="match-list" id="matchList">
+
+      <!-- ===== gợi ý 1: điểm cao, có liên kết chung ===== -->
+      <article class="match bevel" data-expires="2">
+        <div class="m-body">
+          <div class="m-score-row">
+            <div class="score-dial"><span class="score-num">92</span><span class="score-max">/100</span></div>
+            <div class="m-headline">
+              <p class="m-kicker">Khớp rất cao</p>
+              <h2 class="m-title">Hệ thống đặt lịch khám bệnh trực tuyến</h2>
+            </div>
+          </div>
+
+          <div class="pair">
+            <div class="side">
+              <p class="side-label">Dự án cần</p>
+              <div class="side-who">
+                <span class="avatar lg" style="--av:#6B4A2F">Đ</span>
+                <div class="side-main">
+                  <p class="side-name">Đức Thịnh</p>
+                  <span class="side-meta">Đồ án môn học · Bách Khoa · Kỹ thuật phần mềm<br>2/4 thành viên · còn 9 ngày</span>
+                </div>
+              </div>
+              <span class="side-role">Cần: QA Tester</span>
+            </div>
+            <div class="side">
+              <p class="side-label">Bạn</p>
+              <div class="side-who">
+                <span class="avatar lg" style="--av:#B9793A">M</span>
+                <div class="side-main">
+                  <p class="side-name">Minh Anh</p>
+                  <span class="side-meta">Lv.7 · Bách Khoa · CNTT<br>6 dự án · đánh giá 4.9 · rảnh 12h/tuần</span>
+                </div>
+              </div>
+              <span class="side-role">Khớp: QA Tester</span>
+            </div>
+          </div>
+
+          <div class="reasons">
+            <p class="reasons-title">Vì sao hệ thống ghép hai bên</p>
+            <ul class="reason-list">
+              <li class="reason"><span class="r-mark strong"></span><span><b>Từng làm chung với Đức Thịnh</b> ở dự án App quản lý câu lạc bộ, hai bên đánh giá nhau 5 sao.</span></li>
+              <li class="reason"><span class="r-mark strong"></span><span><b>Khớp 2/2 kỹ năng bắt buộc:</b> Testing (mức 4/4 yêu cầu) và Node.js (mức 5/3 yêu cầu).</span></li>
+              <li class="reason"><span class="r-mark mid"></span><span><b>Cùng trường, cùng khối ngành</b> — quan trọng với đồ án môn học vì thường phải gặp trực tiếp.</span></li>
+              <li class="reason"><span class="r-mark mid"></span><span>Thời gian rảnh của bạn (12h/tuần) phù hợp với cường độ nhóm đang cần.</span></li>
+            </ul>
+          </div>
+
+          <div class="breakdown">
+            <button type="button" class="bd-toggle" data-bd-toggle>Xem điểm từng thành phần</button>
+            <div class="bd-table" data-bd hidden>
+              <div class="bd-row"><span class="bd-name">Khớp kỹ năng</span><div class="bd-track"><div class="bd-fill hi" style="width:95%"></div></div><span class="bd-val">38/40</span></div>
+              <div class="bd-row"><span class="bd-name">Cùng trường/ngành</span><div class="bd-track"><div class="bd-fill hi" style="width:88%"></div></div><span class="bd-val">13/15</span></div>
+              <div class="bd-row"><span class="bd-name">Trùng chủ đề</span><div class="bd-track"><div class="bd-fill" style="width:67%"></div></div><span class="bd-val">10/15</span></div>
+              <div class="bd-row"><span class="bd-name">Uy tín</span><div class="bd-track"><div class="bd-fill hi" style="width:95%"></div></div><span class="bd-val">19/20</span></div>
+              <div class="bd-row"><span class="bd-name">Liên kết chung</span><div class="bd-track"><div class="bd-fill hi" style="width:100%"></div></div><span class="bd-val">10/10</span></div>
+              <div class="bd-row"><span class="bd-name">Điểm phạt</span><div class="bd-track"><div class="bd-fill" style="width:0%"></div></div><span class="bd-val">0</span></div>
+            </div>
+          </div>
+
+          <div class="states">
+            <span>Bạn:</span><span class="state-pill wait" data-user-state>Chưa trả lời</span>
+            <span class="state-sep">·</span>
+            <span>Chủ dự án:</span><span class="state-pill yes" data-owner-state>Đã đồng ý</span>
+            <span class="expires" data-expires-text></span>
+          </div>
+
+          <div class="m-actions">
+            <button class="btn-yes" data-accept>Đồng ý ghép đội</button>
+            <button class="btn-no" data-decline>Bỏ qua</button>
+            <a class="link-action" href="#">Xem dự án</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== gợi ý 2: điểm khá, chưa ai trả lời ===== -->
+      <article class="match bevel" data-expires="6">
+        <div class="m-body">
+          <div class="m-score-row">
+            <div class="score-dial"><span class="score-num">74</span><span class="score-max">/100</span></div>
+            <div class="m-headline">
+              <p class="m-kicker">Khớp khá</p>
+              <h2 class="m-title">Nền tảng học từ vựng qua flashcard</h2>
+            </div>
+          </div>
+
+          <div class="pair">
+            <div class="side">
+              <p class="side-label">Dự án cần</p>
+              <div class="side-who">
+                <span class="avatar lg" style="--av:#4C7A3B">Q</span>
+                <div class="side-main">
+                  <p class="side-name">Quốc Huy</p>
+                  <span class="side-meta">Dự án cá nhân · ĐH Công nghệ · CNTT<br>1/3 thành viên · không giới hạn</span>
+                </div>
+              </div>
+              <span class="side-role">Cần: Backend Developer</span>
+            </div>
+            <div class="side">
+              <p class="side-label">Bạn</p>
+              <div class="side-who">
+                <span class="avatar lg" style="--av:#B9793A">M</span>
+                <div class="side-main">
+                  <p class="side-name">Minh Anh</p>
+                  <span class="side-meta">Lv.7 · Bách Khoa · CNTT<br>6 dự án · đánh giá 4.9 · rảnh 12h/tuần</span>
+                </div>
+              </div>
+              <span class="side-role">Khớp: Backend Developer</span>
+            </div>
+          </div>
+
+          <div class="reasons">
+            <p class="reasons-title">Vì sao hệ thống ghép hai bên</p>
+            <ul class="reason-list">
+              <li class="reason"><span class="r-mark strong"></span><span><b>Khớp 3/3 kỹ năng bắt buộc:</b> Node.js, PostgreSQL, TypeScript — đều trên mức yêu cầu.</span></li>
+              <li class="reason"><span class="r-mark mid"></span><span><b>Trùng chủ đề Web và Giáo dục</b> với 2 dự án bạn từng làm.</span></li>
+              <li class="reason"><span class="r-mark weak"></span><span>Khác trường — nhưng đây là dự án cá nhân làm từ xa nên ít ảnh hưởng.</span></li>
+              <li class="reason"><span class="r-mark weak"></span><span>Chưa từng làm chung với ai trong nhóm.</span></li>
+            </ul>
+          </div>
+
+          <div class="breakdown">
+            <button type="button" class="bd-toggle" data-bd-toggle>Xem điểm từng thành phần</button>
+            <div class="bd-table" data-bd hidden>
+              <div class="bd-row"><span class="bd-name">Khớp kỹ năng</span><div class="bd-track"><div class="bd-fill hi" style="width:100%"></div></div><span class="bd-val">40/40</span></div>
+              <div class="bd-row"><span class="bd-name">Cùng trường/ngành</span><div class="bd-track"><div class="bd-fill" style="width:25%"></div></div><span class="bd-val">4/15</span></div>
+              <div class="bd-row"><span class="bd-name">Trùng chủ đề</span><div class="bd-track"><div class="bd-fill" style="width:73%"></div></div><span class="bd-val">11/15</span></div>
+              <div class="bd-row"><span class="bd-name">Uy tín</span><div class="bd-track"><div class="bd-fill hi" style="width:95%"></div></div><span class="bd-val">19/20</span></div>
+              <div class="bd-row"><span class="bd-name">Liên kết chung</span><div class="bd-track"><div class="bd-fill" style="width:0%"></div></div><span class="bd-val">0/10</span></div>
+              <div class="bd-row"><span class="bd-name">Điểm phạt</span><div class="bd-track"><div class="bd-fill" style="width:0%"></div></div><span class="bd-val">0</span></div>
+            </div>
+          </div>
+
+          <div class="states">
+            <span>Bạn:</span><span class="state-pill wait" data-user-state>Chưa trả lời</span>
+            <span class="state-sep">·</span>
+            <span>Chủ dự án:</span><span class="state-pill wait" data-owner-state>Chưa trả lời</span>
+            <span class="expires" data-expires-text></span>
+          </div>
+
+          <div class="m-actions">
+            <button class="btn-yes" data-accept>Đồng ý ghép đội</button>
+            <button class="btn-no" data-decline>Bỏ qua</button>
+            <a class="link-action" href="#">Xem dự án</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- ===== gợi ý 3 ===== -->
+      <article class="match bevel" data-expires="7">
+        <div class="m-body">
+          <div class="m-score-row">
+            <div class="score-dial"><span class="score-num">61</span><span class="score-max">/100</span></div>
+            <div class="m-headline">
+              <p class="m-kicker">Khớp vừa</p>
+              <h2 class="m-title">Hackathon AI for Education 2026</h2>
+            </div>
+          </div>
+
+          <div class="pair">
+            <div class="side">
+              <p class="side-label">Dự án cần</p>
+              <div class="side-who">
+                <span class="avatar lg" style="--av:#9C3B2A">H</span>
+                <div class="side-main">
+                  <p class="side-name">Hải Yến</p>
+                  <span class="side-meta">Hackathon · KHTN · Khoa học máy tính<br>2/4 thành viên · còn 1 ngày</span>
+                </div>
+              </div>
+              <span class="side-role">Cần: Mobile Developer</span>
+            </div>
+            <div class="side">
+              <p class="side-label">Bạn</p>
+              <div class="side-who">
+                <span class="avatar lg" style="--av:#B9793A">M</span>
+                <div class="side-main">
+                  <p class="side-name">Minh Anh</p>
+                  <span class="side-meta">Lv.7 · Bách Khoa · CNTT<br>6 dự án · đánh giá 4.9 · rảnh 12h/tuần</span>
+                </div>
+              </div>
+              <span class="side-role">Khớp một phần</span>
+            </div>
+          </div>
+
+          <div class="reasons">
+            <p class="reasons-title">Vì sao hệ thống ghép hai bên</p>
+            <ul class="reason-list">
+              <li class="reason"><span class="r-mark mid"></span><span><b>Khớp 1/2 kỹ năng bắt buộc:</b> có TypeScript, nhưng chưa có React Native.</span></li>
+              <li class="reason"><span class="r-mark strong"></span><span><b>Nhật Linh trong nhóm từng làm chung với bạn</b> ở dự án Chatbot tuyển sinh.</span></li>
+              <li class="reason"><span class="r-mark weak"></span><span><b>Deadline gấp — còn 1 ngày</b>, trùng tuần bạn đang bận dự án thư viện. Đã trừ điểm vì lý do này.</span></li>
+            </ul>
+          </div>
+
+          <div class="breakdown">
+            <button type="button" class="bd-toggle" data-bd-toggle>Xem điểm từng thành phần</button>
+            <div class="bd-table" data-bd hidden>
+              <div class="bd-row"><span class="bd-name">Khớp kỹ năng</span><div class="bd-track"><div class="bd-fill" style="width:50%"></div></div><span class="bd-val">20/40</span></div>
+              <div class="bd-row"><span class="bd-name">Cùng trường/ngành</span><div class="bd-track"><div class="bd-fill" style="width:33%"></div></div><span class="bd-val">5/15</span></div>
+              <div class="bd-row"><span class="bd-name">Trùng chủ đề</span><div class="bd-track"><div class="bd-fill" style="width:80%"></div></div><span class="bd-val">12/15</span></div>
+              <div class="bd-row"><span class="bd-name">Uy tín</span><div class="bd-track"><div class="bd-fill hi" style="width:95%"></div></div><span class="bd-val">19/20</span></div>
+              <div class="bd-row"><span class="bd-name">Liên kết chung</span><div class="bd-track"><div class="bd-fill" style="width:60%"></div></div><span class="bd-val">6/10</span></div>
+              <div class="bd-row"><span class="bd-name">Điểm phạt</span><div class="bd-track"><div class="bd-fill" style="width:15%" ></div></div><span class="bd-val">−15</span></div>
+            </div>
+          </div>
+
+          <div class="states">
+            <span>Bạn:</span><span class="state-pill wait" data-user-state>Chưa trả lời</span>
+            <span class="state-sep">·</span>
+            <span>Chủ dự án:</span><span class="state-pill wait" data-owner-state>Chưa trả lời</span>
+            <span class="expires" data-expires-text></span>
+          </div>
+
+          <div class="m-actions">
+            <button class="btn-yes" data-accept>Đồng ý ghép đội</button>
+            <button class="btn-no" data-decline>Bỏ qua</button>
+            <a class="link-action" href="#">Xem dự án</a>
+          </div>
+        </div>
+      </article>
+
+      <p class="empty bevel" id="emptyNote" hidden>
+        Hết gợi ý rồi. Hệ thống sẽ tìm tiếp khi có dự án mới phù hợp — hoặc bạn <b>cập nhật thêm kỹ năng</b> vào hồ sơ để được ghép chính xác hơn.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var list = document.getElementById('matchList');
+  var emptyNote = document.getElementById('emptyNote');
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* hạn phản hồi */
+  list.querySelectorAll('.match').forEach(function(m){
+    var d = parseInt(m.dataset.expires, 10);
+    var el = m.querySelector('[data-expires-text]');
+    el.textContent = d <= 1 ? 'Hết hạn hôm nay' : ('Còn ' + d + ' ngày để trả lời');
+    if(d <= 2) el.classList.add('soon');
+  });
+
+  function refreshEmpty(){
+    var left = list.querySelectorAll('.match:not([hidden])').length;
+    emptyNote.hidden = left > 0;
+  }
+
+  /* bảng điểm thành phần */
+  list.addEventListener('click', function(e){
+    var t = e.target.closest('[data-bd-toggle]');
+    if(!t) return;
+    var table = t.parentElement.querySelector('[data-bd]');
+    var open = !table.hidden;
+    table.hidden = open;
+    t.textContent = open ? 'Xem điểm từng thành phần' : 'Ẩn điểm thành phần';
+  });
+
+  /* đồng ý / bỏ qua */
+  list.addEventListener('click', function(e){
+    var match = e.target.closest('.match');
+    if(!match) return;
+
+    if(e.target.closest('[data-accept]')){
+      var userState = match.querySelector('[data-user-state]');
+      var ownerState = match.querySelector('[data-owner-state]');
+      userState.textContent = 'Đã đồng ý';
+      userState.classList.remove('wait');
+      userState.classList.add('yes');
+
+      var ownerAgreed = ownerState.classList.contains('yes');
+      var body = match.querySelector('.m-body');
+
+      if(ownerAgreed){
+        /* cả hai đồng ý → thành nhóm ngay */
+        var name = match.querySelector('.m-title').textContent;
+        var role = match.querySelector('.side:last-child .side-role').textContent.replace('Khớp: ', '');
+        var banner = document.createElement('div');
+        banner.className = 'matched';
+        banner.innerHTML =
+          '<span class="matched-seal">ĐÃ GHÉP ĐỘI!</span>' +
+          '<p></p>' +
+          '<div class="matched-actions">' +
+            '<a class="cta" href="#">Vào phòng tổ đội</a>' +
+            '<a class="cta ghost" href="#">Chào nhóm một câu</a>' +
+          '</div>';
+        banner.querySelector('p').textContent =
+          'Bạn đã chính thức là thành viên của "' + name + '". ' +
+          'Phòng chat nhóm đã mở và cả nhóm vừa nhận được thông báo.';
+        match.appendChild(banner);
+        match.querySelector('.m-actions').remove();
+        banner.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest'});
+      } else {
+        /* chờ phía kia */
+        var actions = match.querySelector('.m-actions');
+        var waiting = document.createElement('p');
+        waiting.style.cssText =
+          'font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);' +
+          'margin:0;line-height:1.6;';
+        waiting.textContent =
+          'Đã gửi đồng ý. Chờ chủ dự án xác nhận — vào nhóm ngay khi họ bấm đồng ý.';
+        actions.replaceWith(waiting);
+      }
+      return;
+    }
+
+    if(e.target.closest('[data-decline]')){
+      if(reduceMotion){ match.hidden = true; refreshEmpty(); }
+      else {
+        match.classList.add('leaving');
+        setTimeout(function(){ match.hidden = true; refreshEmpty(); }, 300);
+      }
+      return;
+    }
+  });
+
+  /* trạng thái sẵn sàng */
+  var note = document.getElementById('readyNote');
+  var NOTES = {
+    LOOKING: 'Đang nhận gợi ý. Hệ thống tính lại mỗi khi có dự án mới hoặc bạn cập nhật kỹ năng.',
+    BUSY: 'Vẫn nhận gợi ý nhưng ít hơn, và chỉ những dự án khớp rất cao. Chủ dự án thấy bạn đang bận.',
+    CLOSED: 'Đã tắt. Bạn không xuất hiện trong gợi ý của ai và cũng không nhận gợi ý nào.'
+  };
+  document.querySelectorAll('[data-avail]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('[data-avail]').forEach(function(b){
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      note.textContent = NOTES[btn.dataset.avail];
+      list.hidden = btn.dataset.avail === 'CLOSED';
+    });
+  });
+
+  refreshEmpty();
+})();
+</script>

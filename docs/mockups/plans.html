@@ -1,0 +1,504 @@
+<title>Gói Thành Viên</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --open-hi:#6B9C56;
+    --urgent:#AE4530;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 28px;}
+
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+  .cta.block{width:100%;text-align:center;}
+  .cta:disabled{
+    background:var(--panel-hi);color:var(--ink-dim);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+    cursor:not-allowed;
+  }
+
+  .page-head{padding:30px 0 22px;text-align:center;}
+  .page-head h1{
+    font-size:clamp(22px,3.2vw,30px);margin:0 0 12px;font-weight:800;
+    text-shadow:1px 1px 0 var(--accent-lo), 2px 2px 0 var(--accent-lo),
+      3px 3px 0 var(--accent-lo), 4px 4px 7px rgba(74,54,32,0.26);
+  }
+  .page-head p{font-size:14px;color:var(--ink-dim);margin:0 auto;max-width:56ch;line-height:1.65;}
+
+  /* gói hiện tại */
+  .current{
+    padding:16px 20px;margin-bottom:24px;
+    display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+    border-left:6px solid var(--open);
+  }
+  .cur-main{flex:1;min-width:210px;}
+  .cur-label{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.07em;text-transform:uppercase;color:var(--open);margin:0 0 5px;
+  }
+  .cur-name{font-size:15px;font-weight:700;margin:0 0 4px;}
+  .cur-meta{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);}
+
+  /* chu kỳ thanh toán */
+  .cycle{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap;}
+  .cycle-label{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-dim);}
+  .seg{display:flex;}
+  .seg button{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:9px 15px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-right-width:0;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .seg button:last-child{border-right-width:2px;}
+  .seg button[aria-pressed="true"]{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 1px 1px 0 var(--accent-lo);
+  }
+  .save-tag{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:3px 8px;
+    color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+
+  /* bảng gói */
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-bottom:34px;}
+  .plan{padding:0;position:relative;display:flex;flex-direction:column;overflow:hidden;}
+  .plan.featured{border-color:var(--accent-lo);box-shadow:inset 2px 2px 0 var(--accent-hi), inset -2px -2px 0 var(--accent-lo), 0 10px 24px rgba(74,54,32,0.16);}
+  .plan.featured::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:9px;z-index:2;
+    background-image:repeating-linear-gradient(90deg, var(--accent-lo) 0 7px, var(--accent) 7px 14px);
+    border-bottom:2px solid var(--accent-lo);
+  }
+  .plan-tag{
+    position:absolute;top:13px;right:0;z-index:3;
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:4px 10px;
+    color:var(--accent-ink);background:var(--accent);border:2px solid var(--accent-lo);border-right:none;
+  }
+  .plan-head{padding:20px 20px 16px;border-bottom:2px solid var(--panel-lo);}
+  .plan.featured .plan-head{padding-top:28px;}
+  .plan-name{
+    font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;font-size:15px;
+    letter-spacing:0.02em;margin:0 0 10px;
+  }
+  .price{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;margin-bottom:7px;}
+  .price-num{font-family:"JetBrains Mono",monospace;font-size:26px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
+  .price-unit{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-dim);}
+  .price-note{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--ink-dim);}
+  .plan-for{font-size:12.5px;color:var(--ink-dim);line-height:1.55;margin:10px 0 0;}
+
+  .plan-body{padding:18px 20px;flex:1;display:flex;flex-direction:column;}
+  .feat-list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .feat{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.55;}
+  .f-mark{width:13px;height:13px;flex:0 0 auto;margin-top:3px;border:2px solid;}
+  .f-mark.yes{background:var(--open);border-color:#3A5E2C;}
+  .f-mark.no{background:transparent;border-color:var(--panel-lo);}
+  .feat.off{color:var(--ink-dim);}
+  .plan-cta{margin-top:auto;}
+
+  /* bảng so sánh */
+  .compare-wrap{overflow-x:auto;margin-bottom:34px;}
+  table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px;}
+  caption{
+    text-align:left;padding:16px 18px;
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    border-bottom:2px solid var(--panel-lo);
+  }
+  th, td{padding:11px 14px;text-align:left;border-bottom:1px dashed var(--panel-lo);}
+  thead th{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-dim);
+    background:var(--panel-hi);border-bottom:2px solid var(--panel-lo);
+  }
+  thead th:not(:first-child), td:not(:first-child){text-align:center;}
+  tbody tr:last-child th, tbody tr:last-child td{border-bottom:none;}
+  tbody th{font-weight:600;font-size:12.5px;}
+  .mark-y{color:var(--open);font-weight:700;}
+  .mark-n{color:var(--ink-dim);}
+  .cell-num{font-family:"JetBrains Mono",monospace;font-size:12px;font-variant-numeric:tabular-nums;}
+
+  /* nguyên tắc */
+  .principles{padding:20px 22px;margin-bottom:34px;position:relative;}
+  .principles::before, .principles::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .principles::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .principles::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .pr-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 14px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);position:relative;
+  }
+  .pr-title::after{content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;background:var(--accent-lo);}
+  .pr-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}
+  .pr-item{display:flex;gap:11px;align-items:flex-start;font-size:13.5px;line-height:1.6;}
+  .pr-mark{width:13px;height:13px;flex:0 0 auto;margin-top:4px;background:var(--accent);border:2px solid var(--accent-lo);}
+  .pr-item b{font-weight:700;}
+
+  /* hỏi đáp */
+  .faq{padding:20px 22px;margin-bottom:56px;position:relative;}
+  .faq::before{
+    content:"";position:absolute;top:5px;left:5px;width:9px;height:9px;
+    border-top:2px solid var(--accent-lo);border-left:2px solid var(--accent-lo);
+  }
+  .faq-item{border-bottom:1px dashed var(--panel-lo);}
+  .faq-item:last-child{border-bottom:none;}
+  .faq-q{
+    width:100%;text-align:left;cursor:pointer;padding:14px 0;
+    background:none;border:none;font-family:"Bitter",Georgia,serif;
+    font-size:14px;font-weight:700;color:var(--ink);
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+  }
+  .faq-q:hover{color:var(--accent-lo);}
+  .faq-sign{
+    font-family:"JetBrains Mono",monospace;font-size:15px;font-weight:600;
+    color:var(--accent-lo);flex:0 0 auto;
+  }
+  .faq-a{font-size:13px;color:var(--ink-dim);line-height:1.7;margin:0;padding:0 0 15px;}
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab" href="#">Nhóm của tôi</a>
+      <a class="tab active" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <div class="page-head">
+      <h1 class="display" style="font-size:26px;">GÓI THÀNH VIÊN</h1>
+      <p>Mọi tính năng cốt lõi đều miễn phí mãi mãi. Gói trả phí chỉ mở thêm công cụ cho người đăng nhiều dự án hoặc muốn tìm người nhanh hơn.</p>
+    </div>
+
+    <section class="current bevel">
+      <div class="cur-main">
+        <p class="cur-label">Gói hiện tại</p>
+        <p class="cur-name">Miễn phí</p>
+        <span class="cur-meta">Đang dùng từ 03/2025 · không giới hạn thời gian</span>
+      </div>
+      <a class="cta ghost small" href="#compare">So sánh chi tiết</a>
+    </section>
+
+    <div class="cycle">
+      <span class="cycle-label">Chu kỳ</span>
+      <div class="seg" role="group" aria-label="Chu kỳ thanh toán">
+        <button type="button" aria-pressed="true" data-cycle="month">Theo tháng</button>
+        <button type="button" aria-pressed="false" data-cycle="year">Theo năm</button>
+      </div>
+      <span class="save-tag" id="saveTag" hidden>Tiết kiệm 2 tháng</span>
+    </div>
+
+    <!-- ===== các gói ===== -->
+    <div class="plans">
+      <article class="plan bevel">
+        <div class="plan-head">
+          <h2 class="plan-name">MIỄN PHÍ</h2>
+          <div class="price">
+            <span class="price-num">0</span>
+            <span class="price-unit">đ</span>
+          </div>
+          <span class="price-note">Mãi mãi</span>
+          <p class="plan-for">Đủ dùng cho hầu hết sinh viên làm đồ án và dự án cá nhân.</p>
+        </div>
+        <div class="plan-body">
+          <ul class="feat-list">
+            <li class="feat"><span class="f-mark yes"></span><span>Đăng <b>3 dự án</b> cùng lúc</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Gửi <b>5 yêu cầu tham gia</b> mỗi tháng</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Nhận <b>5 gợi ý ghép đội</b> cùng lúc</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Chat nhóm, nhắn riêng, hỏi đáp không giới hạn</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Hồ sơ, đánh giá, huy hiệu đầy đủ</span></li>
+            <li class="feat off"><span class="f-mark no"></span><span>Xem ai đã ghé hồ sơ của bạn</span></li>
+            <li class="feat off"><span class="f-mark no"></span><span>Đẩy dự án lên đầu bảng nhiệm vụ</span></li>
+          </ul>
+          <div class="plan-cta">
+            <button class="cta ghost block" disabled>Đang dùng gói này</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="plan bevel featured">
+        <span class="plan-tag">Phổ biến nhất</span>
+        <div class="plan-head">
+          <h2 class="plan-name">VIP</h2>
+          <div class="price">
+            <span class="price-num" data-price-month="39.000" data-price-year="390.000">39.000</span>
+            <span class="price-unit">đ</span>
+            <span class="price-unit" data-per>/tháng</span>
+          </div>
+          <span class="price-note" data-note>Huỷ bất cứ lúc nào</span>
+          <p class="plan-for">Cho người đăng nhiều dự án hoặc đang cần ghép đội gấp.</p>
+        </div>
+        <div class="plan-body">
+          <ul class="feat-list">
+            <li class="feat"><span class="f-mark yes"></span><span>Đăng <b>không giới hạn</b> dự án</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Gửi <b>không giới hạn</b> yêu cầu tham gia</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Nhận <b>15 gợi ý ghép đội</b> cùng lúc</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span><b>Xem ai đã ghé hồ sơ</b> của bạn trong 30 ngày</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Đẩy <b>1 dự án lên đầu bảng</b> mỗi tuần</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Bộ lọc nâng cao khi tìm đồng đội</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Huy hiệu VIP trên hồ sơ</span></li>
+          </ul>
+          <div class="plan-cta">
+            <button class="cta block" id="upgradeBtn">Nâng cấp lên VIP</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="plan bevel">
+        <div class="plan-head">
+          <h2 class="plan-name">CLB &amp; KHOA</h2>
+          <div class="price">
+            <span class="price-num">Liên hệ</span>
+          </div>
+          <span class="price-note">Tính theo số thành viên</span>
+          <p class="plan-for">Cho câu lạc bộ, khoa hoặc trường muốn quản lý dự án tập trung.</p>
+        </div>
+        <div class="plan-body">
+          <ul class="feat-list">
+            <li class="feat"><span class="f-mark yes"></span><span>Mọi quyền lợi của gói VIP cho <b>toàn bộ thành viên</b></span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Trang riêng cho CLB/khoa, có logo riêng</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Thống kê hoạt động của thành viên</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Xác minh tài khoản thuộc tổ chức</span></li>
+            <li class="feat"><span class="f-mark yes"></span><span>Hỗ trợ riêng qua email</span></li>
+          </ul>
+          <div class="plan-cta">
+            <a class="cta ghost block" href="#">Liên hệ tư vấn</a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- ===== bảng so sánh ===== -->
+    <section class="compare-wrap bevel" id="compare">
+      <table>
+        <caption>So sánh chi tiết</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tính năng</th>
+            <th scope="col">Miễn phí</th>
+            <th scope="col">VIP</th>
+            <th scope="col">CLB &amp; Khoa</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Dự án đăng cùng lúc</th>
+            <td class="cell-num">3</td>
+            <td class="cell-num">Không giới hạn</td>
+            <td class="cell-num">Không giới hạn</td>
+          </tr>
+          <tr>
+            <th scope="row">Yêu cầu tham gia / tháng</th>
+            <td class="cell-num">5</td>
+            <td class="cell-num">Không giới hạn</td>
+            <td class="cell-num">Không giới hạn</td>
+          </tr>
+          <tr>
+            <th scope="row">Gợi ý ghép đội cùng lúc</th>
+            <td class="cell-num">5</td>
+            <td class="cell-num">15</td>
+            <td class="cell-num">15</td>
+          </tr>
+          <tr>
+            <th scope="row">Chat &amp; hỏi đáp</th>
+            <td class="mark-y">Có</td>
+            <td class="mark-y">Có</td>
+            <td class="mark-y">Có</td>
+          </tr>
+          <tr>
+            <th scope="row">Đánh giá &amp; uy tín</th>
+            <td class="mark-y">Có</td>
+            <td class="mark-y">Có</td>
+            <td class="mark-y">Có</td>
+          </tr>
+          <tr>
+            <th scope="row">Xem ai ghé hồ sơ</th>
+            <td class="mark-n">Không</td>
+            <td class="mark-y">30 ngày</td>
+            <td class="mark-y">30 ngày</td>
+          </tr>
+          <tr>
+            <th scope="row">Đẩy dự án lên đầu bảng</th>
+            <td class="mark-n">Không</td>
+            <td class="cell-num">1 / tuần</td>
+            <td class="cell-num">3 / tuần</td>
+          </tr>
+          <tr>
+            <th scope="row">Bộ lọc nâng cao</th>
+            <td class="mark-n">Không</td>
+            <td class="mark-y">Có</td>
+            <td class="mark-y">Có</td>
+          </tr>
+          <tr>
+            <th scope="row">Trang riêng cho tổ chức</th>
+            <td class="mark-n">Không</td>
+            <td class="mark-n">Không</td>
+            <td class="mark-y">Có</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ===== nguyên tắc ===== -->
+    <section class="principles bevel">
+      <h2 class="pr-title">Những thứ tiền không mua được</h2>
+      <ul class="pr-list">
+        <li class="pr-item"><span class="pr-mark"></span><span><b>Không mua được điểm khớp.</b> Gói trả phí cho bạn nhận nhiều gợi ý hơn, nhưng không làm điểm khớp của bạn cao lên. Nếu không hợp thì vẫn là không hợp.</span></li>
+        <li class="pr-item"><span class="pr-mark"></span><span><b>Không mua được uy tín.</b> Điểm đánh giá chỉ đến từ người đã làm việc thật với bạn. Không có cách nào trả tiền để tăng sao hay xoá đánh giá xấu.</span></li>
+        <li class="pr-item"><span class="pr-mark"></span><span><b>Không chặn tính năng cốt lõi.</b> Tìm dự án, xin tham gia, chat, hỏi đáp, đánh giá — những thứ làm nên nền tảng này đều miễn phí vĩnh viễn, không hạ giới hạn về sau.</span></li>
+        <li class="pr-item"><span class="pr-mark"></span><span><b>Không ưu tiên VIP trong gợi ý.</b> Chủ dự án thấy ứng viên theo độ phù hợp, không theo gói. Người trả tiền không được xếp trước người miễn phí.</span></li>
+      </ul>
+    </section>
+
+    <!-- ===== hỏi đáp ===== -->
+    <section class="faq bevel">
+      <h2 class="pr-title">Câu hỏi thường gặp</h2>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false">
+          Hết hạn VIP thì dự án của tôi có bị xoá không?
+          <span class="faq-sign">+</span>
+        </button>
+        <p class="faq-a" hidden>Không. Dự án đã đăng vẫn giữ nguyên và chạy bình thường. Chỉ là bạn không đăng thêm được quá 3 dự án đang mở cho tới khi gia hạn hoặc đóng bớt dự án cũ.</p>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false">
+          Sinh viên có được giảm giá không?
+          <span class="faq-sign">+</span>
+        </button>
+        <p class="faq-a" hidden>Giá trên đã là giá cho sinh viên rồi. Nếu CLB hoặc khoa của bạn mua gói tổ chức thì mọi thành viên được dùng quyền lợi VIP mà không phải trả riêng.</p>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false">
+          Huỷ giữa chừng có được hoàn tiền không?
+          <span class="faq-sign">+</span>
+        </button>
+        <p class="faq-a" hidden>Huỷ trong 7 ngày đầu thì hoàn đủ, không hỏi lý do. Sau đó gói vẫn chạy tới hết chu kỳ đã trả rồi mới dừng, không tự gia hạn.</p>
+      </div>
+
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="false">
+          Người miễn phí có bị xếp sau trong gợi ý không?
+          <span class="faq-sign">+</span>
+        </button>
+        <p class="faq-a" hidden>Không. Thứ tự gợi ý hoàn toàn dựa trên điểm khớp — kỹ năng, trường ngành, chủ đề, uy tín và mối liên kết chung. Gói thành viên không nằm trong công thức tính điểm.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---- đổi chu kỳ: tháng / năm ---- */
+  var priceEl = document.querySelector('[data-price-month]');
+  var perEl = document.querySelector('[data-per]');
+  var noteEl = document.querySelector('[data-note]');
+  var saveTag = document.getElementById('saveTag');
+
+  document.querySelectorAll('[data-cycle]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('[data-cycle]').forEach(function(b){
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      var yearly = btn.dataset.cycle === 'year';
+      priceEl.textContent = yearly ? priceEl.dataset.priceYear : priceEl.dataset.priceMonth;
+      perEl.textContent = yearly ? '/năm' : '/tháng';
+      noteEl.textContent = yearly
+        ? 'Trả một lần, dùng 12 tháng'
+        : 'Huỷ bất cứ lúc nào';
+      saveTag.hidden = !yearly;
+    });
+  });
+
+  /* ---- hỏi đáp mở/đóng ---- */
+  document.querySelectorAll('.faq-q').forEach(function(q){
+    q.addEventListener('click', function(){
+      var open = q.getAttribute('aria-expanded') === 'true';
+      q.setAttribute('aria-expanded', String(!open));
+      q.nextElementSibling.hidden = open;
+      q.querySelector('.faq-sign').textContent = open ? '+' : '−';
+    });
+  });
+})();
+</script>

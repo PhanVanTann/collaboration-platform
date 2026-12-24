@@ -1,0 +1,655 @@
+<title>Cài Đặt Tài Khoản</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Bitter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F5EDD3;
+    --panel:#EDE0BA;
+    --panel-hi:#FDF8E8;
+    --panel-lo:#B79A66;
+    --ink:#4A3620;
+    --ink-dim:#8A7651;
+    --accent:#E8A764;
+    --accent-ink:#4A2E12;
+    --accent-hi:#F6D3A8;
+    --accent-lo:#B9793A;
+    --open:#4C7A3B;
+    --open-bg:#E4EEDA;
+    --open-hi:#6B9C56;
+    --busy:#8A7854;
+    --busy-bg:#EFE6CA;
+    --urgent:#AE4530;
+    --urgent-bg:#F3E0D5;
+  }
+  *{box-sizing:border-box;}
+  html{scrollbar-gutter:stable;}
+  body{margin:0;background:var(--bg);}
+  .app{
+    font-family:"Bitter",Georgia,"Times New Roman",serif;
+    color:var(--ink);min-height:100vh;
+    background-color:var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      repeating-linear-gradient(90deg, rgba(183,154,102,0.08) 0 1px, transparent 1px 8px),
+      radial-gradient(circle at center, rgba(183,154,102,0.26) 1.4px, transparent 1.5px);
+    background-size:8px 8px, 8px 8px, 32px 32px;
+  }
+  .display{font-family:"Rubik Mono One","Segoe UI",system-ui,sans-serif;letter-spacing:0.02em;}
+  .hud{font-family:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;}
+  a{color:inherit;}
+  :focus-visible{outline:3px solid var(--accent-lo);outline-offset:2px;}
+
+  .bevel{
+    background-color:var(--panel);
+    background-image:repeating-linear-gradient(45deg, rgba(183,154,102,0.07) 0 3px, transparent 3px 7px);
+    border:2px solid var(--panel-lo);
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo);
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 28px;}
+
+  .topbar{
+    display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+    padding:16px 28px 20px;background:var(--panel);
+    border-bottom:4px solid var(--panel-lo);position:relative;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+    background-image:repeating-linear-gradient(90deg,
+      var(--panel-lo) 0 10px, var(--accent-lo) 10px 14px);
+  }
+  .wordmark{font-size:19px;color:var(--ink);white-space:nowrap;}
+  nav.tabs{display:flex;gap:6px;flex:1;flex-wrap:wrap;align-items:flex-end;}
+  .tab{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;padding:9px 14px 12px;
+    text-decoration:none;color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-bottom:none;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);transform:translateY(8px);
+  }
+  .tab.active{
+    color:var(--accent-ink);background:var(--accent);border-color:var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi);transform:translateY(14px);z-index:2;
+  }
+  .cta{
+    font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;
+    letter-spacing:0.05em;text-transform:uppercase;padding:10px 16px;
+    background:var(--accent);color:var(--accent-ink);border:2px solid var(--accent-lo);
+    box-shadow:inset 1px 1px 0 var(--accent-hi), inset -1px -1px 0 var(--accent-lo);
+    cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;
+  }
+  .cta:active{box-shadow:inset 1px 1px 0 var(--accent-lo), inset -1px -1px 0 var(--accent-hi);}
+  .cta.ghost{
+    background:transparent;color:var(--ink);border-color:var(--panel-lo);
+    box-shadow:inset 1px 1px 0 var(--panel-hi), inset -1px -1px 0 var(--panel-lo);
+  }
+  .cta.small{padding:7px 12px;font-size:10.5px;}
+  .cta.danger{
+    background:transparent;color:var(--urgent);border-color:var(--urgent);
+    box-shadow:inset 1px 1px 0 rgba(255,255,255,0.4);
+  }
+  .cta.danger:hover{background:var(--urgent-bg);}
+
+  .page-head{padding:26px 0 18px;}
+  .page-head h1{font-size:clamp(20px,2.8vw,26px);margin:0 0 7px;font-weight:800;}
+  .page-head .sub{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--ink-dim);margin:0;}
+
+  /* ---------- layout: menu bên trái ---------- */
+  .layout{display:flex;gap:24px;align-items:flex-start;padding-bottom:56px;}
+  .side-nav{width:220px;flex:0 0 220px;padding:12px;position:sticky;top:20px;}
+  .side-nav a{
+    display:block;padding:10px 12px;text-decoration:none;
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;color:var(--ink-dim);
+    border-bottom:1px dashed var(--panel-lo);
+  }
+  .side-nav a:last-child{border-bottom:none;}
+  .side-nav a:hover{color:var(--ink);background:var(--panel-hi);}
+  .side-nav a.on{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 2px 0 0 var(--accent-lo);
+  }
+  @media (max-width:860px){
+    .layout{flex-direction:column;}
+    .side-nav{width:100%;flex:1 1 auto;position:static;display:flex;flex-wrap:wrap;gap:4px;}
+    .side-nav a{border-bottom:none;border:2px solid var(--panel-lo);}
+  }
+
+  .main-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;}
+
+  .card{padding:20px 22px;position:relative;scroll-margin-top:20px;}
+  .card::before, .card::after{
+    content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+    border-color:var(--accent-lo);
+  }
+  .card::before{top:5px;left:5px;border-top:2px solid;border-left:2px solid;}
+  .card::after{bottom:5px;right:5px;border-bottom:2px solid;border-right:2px solid;}
+  .card-title{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--ink);
+    margin:0 0 16px;padding-bottom:9px;border-bottom:2px solid var(--panel-lo);
+    position:relative;
+  }
+  .card-title::after{
+    content:"";position:absolute;left:0;bottom:-2px;width:40px;height:2px;background:var(--accent-lo);
+  }
+  .card-note{font-size:12.5px;color:var(--ink-dim);line-height:1.6;margin:0 0 16px;}
+
+  /* ---------- fields ---------- */
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  .field label, .field .label{
+    display:block;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:7px;
+  }
+  .field input[type="text"], .field input[type="email"], .field input[type="password"],
+  .field input[type="number"], .field textarea, .field select{
+    width:100%;padding:11px 12px;font-family:"Bitter",Georgia,serif;font-size:14px;
+    color:var(--ink);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);box-shadow:inset 2px 2px 0 rgba(183,154,102,0.32);
+  }
+  .field textarea{resize:vertical;min-height:90px;line-height:1.65;}
+  .field input:focus, .field textarea:focus, .field select:focus{
+    outline:3px solid var(--accent-lo);outline-offset:1px;
+  }
+  .hint{font-size:11.5px;color:var(--ink-dim);margin:7px 0 0;line-height:1.5;}
+  .row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;}
+
+  /* nút gạt */
+  .toggle-row{
+    display:flex;align-items:flex-start;gap:14px;
+    padding:13px 0;border-bottom:1px dashed var(--panel-lo);
+  }
+  .toggle-row:last-child{border-bottom:none;padding-bottom:0;}
+  .toggle-row:first-of-type{padding-top:0;}
+  .tr-main{flex:1;min-width:0;}
+  .tr-name{font-size:13.5px;font-weight:600;margin:0 0 3px;}
+  .tr-desc{font-size:12px;color:var(--ink-dim);line-height:1.5;margin:0;}
+  .switch{
+    flex:0 0 auto;width:50px;height:26px;padding:2px;cursor:pointer;
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 rgba(183,154,102,0.35);
+    display:flex;align-items:center;
+  }
+  .switch .knob{
+    width:20px;height:18px;background:var(--panel-lo);
+    border:1px solid var(--panel-lo);
+  }
+  .switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent-lo);}
+  .switch[aria-checked="true"] .knob{
+    margin-left:auto;background:var(--accent-ink);border-color:var(--accent-ink);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .switch .knob{transition:margin-left .14s ease-out, background .14s ease;}
+  }
+
+  /* trạng thái tìm nhóm */
+  .seg{display:flex;flex-wrap:wrap;}
+  .seg button{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:9px 14px;cursor:pointer;
+    color:var(--ink-dim);background:var(--panel-hi);
+    border:2px solid var(--panel-lo);border-right-width:0;
+    box-shadow:inset 1px 1px 0 var(--panel-hi);
+  }
+  .seg button:last-child{border-right-width:2px;}
+  .seg button[aria-pressed="true"]{
+    color:var(--accent-ink);background:var(--accent);
+    border-color:var(--accent-lo);box-shadow:inset 1px 1px 0 var(--accent-lo);
+  }
+
+  /* kỹ năng */
+  .skill-rows{display:flex;flex-direction:column;gap:11px;}
+  .skill-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .skill-name{flex:0 0 125px;font-size:13px;font-weight:600;}
+  .pips{display:flex;gap:4px;}
+  .pip-btn{
+    width:17px;height:17px;padding:0;cursor:pointer;
+    background:var(--panel-hi);border:1px solid var(--panel-lo);
+  }
+  .pip-btn.on{background:var(--accent);border-color:var(--accent-lo);}
+  .skill-del{
+    font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:600;
+    letter-spacing:0.03em;text-transform:uppercase;cursor:pointer;
+    padding:4px 8px;margin-left:auto;color:var(--ink-dim);
+    background:transparent;border:1px solid var(--panel-lo);
+  }
+  .skill-del:hover{color:var(--urgent);border-color:var(--urgent);}
+  .skill-add{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap;}
+  .skill-add input{
+    flex:1;min-width:150px;padding:9px 11px;
+    font-family:"Bitter",Georgia,serif;font-size:13.5px;color:var(--ink);
+    background:var(--panel-hi);border:2px solid var(--panel-lo);
+    box-shadow:inset 1px 1px 0 rgba(183,154,102,0.3);
+  }
+
+  /* liên kết tài khoản */
+  .link-row{
+    display:flex;align-items:center;gap:13px;flex-wrap:wrap;
+    padding:13px 0;border-bottom:1px dashed var(--panel-lo);
+  }
+  .link-row:last-child{border-bottom:none;padding-bottom:0;}
+  .link-row:first-of-type{padding-top:0;}
+  .link-icon{width:26px;height:26px;flex:0 0 auto;}
+  .link-main{flex:1;min-width:140px;}
+  .link-name{font-size:13.5px;font-weight:600;margin:0 0 2px;}
+  .link-val{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-dim);}
+  .link-state{
+    font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:3px 8px;
+    border:1px solid currentColor;
+  }
+  .link-state.on{color:var(--open);background:var(--open-bg);}
+  .link-state.off{color:var(--ink-dim);background:var(--panel-hi);}
+
+  /* vùng nguy hiểm */
+  .danger-zone{border-color:var(--urgent);}
+  .danger-zone .card-title{color:var(--urgent);border-bottom-color:var(--urgent);}
+  .danger-zone .card-title::after{background:var(--urgent);}
+  .danger-row{
+    display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;
+    padding:13px 0;border-bottom:1px dashed var(--panel-lo);
+  }
+  .danger-row:last-child{border-bottom:none;padding-bottom:0;}
+  .danger-row:first-of-type{padding-top:0;}
+
+  .save-bar{
+    padding:16px 22px;display:flex;gap:12px;align-items:center;
+    justify-content:space-between;flex-wrap:wrap;position:sticky;bottom:14px;
+    box-shadow:inset 2px 2px 0 var(--panel-hi), inset -2px -2px 0 var(--panel-lo),
+      0 8px 20px rgba(74,54,32,0.2);
+  }
+  .save-note{font-size:12.5px;color:var(--ink-dim);flex:1;min-width:180px;line-height:1.5;}
+  .saved-flash{
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:0.04em;text-transform:uppercase;padding:4px 9px;
+    color:var(--open);background:var(--open-bg);border:1px solid currentColor;
+  }
+  [hidden]{display:none !important;}
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <span class="wordmark display">BẢNG GHÉP ĐỘI</span>
+    <nav class="tabs">
+      <a class="tab" href="#">Nhiệm vụ</a>
+      <a class="tab" href="#">Nhóm của tôi</a>
+      <a class="tab active" href="#">Hồ sơ của tôi</a>
+    </nav>
+    <a class="cta" href="#">+ Đăng nhiệm vụ</a>
+  </header>
+
+  <div class="wrap">
+    <div class="page-head">
+      <h1>Cài đặt tài khoản</h1>
+      <p class="sub">Minh Anh · minhanh@truong.edu.vn · tham gia từ 03/2025</p>
+    </div>
+
+    <div class="layout">
+      <aside class="side-nav bevel">
+        <a href="#s-profile" class="on">Hồ sơ</a>
+        <a href="#s-skills">Kỹ năng</a>
+        <a href="#s-match">Ghép đội</a>
+        <a href="#s-notify">Thông báo</a>
+        <a href="#s-account">Đăng nhập</a>
+        <a href="#s-danger">Vùng nguy hiểm</a>
+      </aside>
+
+      <div class="main-col">
+
+        <!-- ===== hồ sơ ===== -->
+        <section class="card bevel" id="s-profile">
+          <h2 class="card-title">Hồ sơ</h2>
+          <p class="card-note">Thông tin hiển thị công khai trên hồ sơ và trong gợi ý ghép đội.</p>
+
+          <div class="field">
+            <label for="f-name">Tên hiển thị</label>
+            <input type="text" id="f-name" value="Minh Anh">
+          </div>
+
+          <div class="field">
+            <label for="f-bio">Giới thiệu</label>
+            <textarea id="f-bio">Mình thích làm những thứ dùng được thật chứ không chỉ để nộp bài. Hay nhận phần backend và cơ sở dữ liệu, nhưng cũng dựng được giao diện khi nhóm thiếu người.</textarea>
+            <p class="hint">Nêu sở trường và kiểu dự án bạn muốn làm — đây là phần chủ dự án đọc kỹ nhất.</p>
+          </div>
+
+          <div class="row2">
+            <div class="field">
+              <label for="f-school">Trường</label>
+              <select id="f-school">
+                <option>Đại học Bách Khoa</option>
+                <option>Đại học Khoa học Tự nhiên</option>
+                <option>Đại học Công nghệ</option>
+                <option value="">Không muốn cho biết</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-major">Ngành</label>
+              <select id="f-major">
+                <option>Công nghệ thông tin</option>
+                <option>Khoa học máy tính</option>
+                <option>Kỹ thuật phần mềm</option>
+                <option value="">Không muốn cho biết</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">Trường và ngành đều không bắt buộc. Để trống vẫn dùng được mọi tính năng — chỉ là gợi ý ghép đội sẽ kém chính xác hơn với đồ án môn học.</p>
+        </section>
+
+        <!-- ===== kỹ năng ===== -->
+        <section class="card bevel" id="s-skills">
+          <h2 class="card-title">Kỹ năng</h2>
+          <p class="card-note">Bấm vào các ô để chỉnh mức thành thạo. Đây là dữ liệu chính để hệ thống so khớp bạn với vị trí đang tuyển.</p>
+
+          <div class="skill-rows" id="skillRows">
+            <div class="skill-row">
+              <span class="skill-name">Node.js</span>
+              <div class="pips" data-level="5"></div>
+              <button type="button" class="skill-del">Bỏ</button>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">PostgreSQL</span>
+              <div class="pips" data-level="4"></div>
+              <button type="button" class="skill-del">Bỏ</button>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">React</span>
+              <div class="pips" data-level="3"></div>
+              <button type="button" class="skill-del">Bỏ</button>
+            </div>
+            <div class="skill-row">
+              <span class="skill-name">TypeScript</span>
+              <div class="pips" data-level="3"></div>
+              <button type="button" class="skill-del">Bỏ</button>
+            </div>
+          </div>
+
+          <div class="skill-add">
+            <input type="text" id="newSkill" placeholder="Thêm kỹ năng rồi nhấn Enter…" aria-label="Thêm kỹ năng">
+            <button type="button" class="cta ghost small" id="addSkill">Thêm</button>
+          </div>
+        </section>
+
+        <!-- ===== ghép đội ===== -->
+        <section class="card bevel" id="s-match">
+          <h2 class="card-title">Ghép đội tự động</h2>
+          <p class="card-note">Quyết định bạn có xuất hiện trong gợi ý của người khác và có nhận gợi ý hay không.</p>
+
+          <div class="field">
+            <span class="label">Trạng thái tìm nhóm</span>
+            <div class="seg" role="group" aria-label="Trạng thái tìm nhóm">
+              <button type="button" aria-pressed="true" data-avail="LOOKING">Đang tìm nhóm</button>
+              <button type="button" aria-pressed="false" data-avail="BUSY">Đang bận</button>
+              <button type="button" aria-pressed="false" data-avail="CLOSED">Tắt hẳn</button>
+            </div>
+            <p class="hint" id="availHint">Nhận gợi ý bình thường và hiện trong trang Tìm đồng đội.</p>
+          </div>
+
+          <div class="field">
+            <label for="f-hours">Số giờ rảnh mỗi tuần</label>
+            <input type="number" id="f-hours" value="12" min="0" max="80">
+            <p class="hint">Chủ dự án quan tâm con số này gần ngang kỹ năng — ghi thật để tránh nhận việc rồi không theo kịp.</p>
+          </div>
+
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Nhận gợi ý ghép đội</p>
+              <p class="tr-desc">Tắt thì bạn không nhận gợi ý nào và cũng không xuất hiện trong gợi ý của chủ dự án.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Nhận gợi ý ghép đội"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Cho phép mời trực tiếp</p>
+              <p class="tr-desc">Chủ dự án xem hồ sơ bạn và mời thẳng vào dự án, không qua gợi ý hệ thống.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Cho phép mời trực tiếp"><span class="knob"></span></button>
+          </div>
+        </section>
+
+        <!-- ===== thông báo ===== -->
+        <section class="card bevel" id="s-notify">
+          <h2 class="card-title">Thông báo</h2>
+          <p class="card-note">Chọn việc gì đáng để làm phiền bạn. Thông báo trong ứng dụng luôn bật, đây là cài đặt cho email.</p>
+
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Yêu cầu tham gia mới</p>
+              <p class="tr-desc">Khi có người xin vào dự án bạn làm chủ.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Email yêu cầu tham gia"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Gợi ý ghép đội</p>
+              <p class="tr-desc">Khi hệ thống tìm được dự án khớp cao với bạn.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Email gợi ý ghép đội"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Tin nhắn mới</p>
+              <p class="tr-desc">Gửi gộp một lần mỗi ngày thay vì từng tin một.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="false" aria-label="Email tin nhắn mới"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Trả lời câu hỏi của bạn</p>
+              <p class="tr-desc">Khi có người trả lời trong mục hỏi đáp.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Email trả lời câu hỏi"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <div class="tr-main">
+              <p class="tr-name">Nhắc viết đánh giá</p>
+              <p class="tr-desc">Khi dự án hoàn thành mà bạn chưa đánh giá đồng đội.</p>
+            </div>
+            <button type="button" class="switch" role="switch" aria-checked="true" aria-label="Email nhắc đánh giá"><span class="knob"></span></button>
+          </div>
+        </section>
+
+        <!-- ===== đăng nhập ===== -->
+        <section class="card bevel" id="s-account">
+          <h2 class="card-title">Đăng nhập &amp; bảo mật</h2>
+
+          <div class="link-row">
+            <svg class="link-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.2-.4-4.7H24v8.9h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.3z"/>
+              <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.3l-7.1-5.5c-2 1.3-4.5 2.1-7.5 2.1-5.8 0-10.6-3.9-12.4-9.1H4.3v5.7C7.9 41.1 15.4 46 24 46z"/>
+              <path fill="#FBBC05" d="M11.6 28.2c-.5-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.3C2.8 17 2 20.4 2 24s.8 7 2.3 9.9l7.3-5.7z"/>
+              <path fill="#EA4335" d="M24 10.7c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.1 30 2 24 2 15.4 2 7.9 6.9 4.3 14.1l7.3 5.7c1.8-5.2 6.6-9.1 12.4-9.1z"/>
+            </svg>
+            <div class="link-main">
+              <p class="link-name">Google</p>
+              <span class="link-val">minhanh@truong.edu.vn</span>
+            </div>
+            <span class="link-state on">Đã liên kết</span>
+            <button type="button" class="cta ghost small">Gỡ liên kết</button>
+          </div>
+
+          <div class="link-row">
+            <svg class="link-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+              <rect x="4" y="10" width="16" height="12" fill="var(--panel-lo)"/>
+              <rect x="6" y="12" width="12" height="8" fill="var(--panel-hi)"/>
+              <rect x="8" y="4" width="8" height="2" fill="var(--panel-lo)"/>
+              <rect x="6" y="6" width="2" height="4" fill="var(--panel-lo)"/>
+              <rect x="16" y="6" width="2" height="4" fill="var(--panel-lo)"/>
+              <rect x="11" y="14" width="2" height="4" fill="var(--panel-lo)"/>
+            </svg>
+            <div class="link-main">
+              <p class="link-name">Mật khẩu</p>
+              <span class="link-val">Đổi lần cuối 4 tháng trước</span>
+            </div>
+            <span class="link-state on">Đã đặt</span>
+            <button type="button" class="cta ghost small">Đổi mật khẩu</button>
+          </div>
+
+          <div class="link-row">
+            <svg class="link-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+              <rect x="7" y="2" width="10" height="20" fill="var(--panel-lo)"/>
+              <rect x="9" y="5" width="6" height="12" fill="var(--panel-hi)"/>
+              <rect x="10" y="18" width="4" height="2" fill="var(--panel-hi)"/>
+            </svg>
+            <div class="link-main">
+              <p class="link-name">Xác thực hai bước</p>
+              <span class="link-val">Thêm một lớp bảo vệ khi đăng nhập</span>
+            </div>
+            <span class="link-state off">Chưa bật</span>
+            <button type="button" class="cta ghost small">Bật</button>
+          </div>
+        </section>
+
+        <!-- ===== vùng nguy hiểm ===== -->
+        <section class="card bevel danger-zone" id="s-danger">
+          <h2 class="card-title">Vùng nguy hiểm</h2>
+
+          <div class="danger-row">
+            <div class="tr-main">
+              <p class="tr-name">Tạm ẩn tài khoản</p>
+              <p class="tr-desc">Hồ sơ và các dự án bạn đăng sẽ ẩn khỏi mọi người. Dữ liệu giữ nguyên, bật lại lúc nào cũng được.</p>
+            </div>
+            <button type="button" class="cta ghost small">Tạm ẩn</button>
+          </div>
+
+          <div class="danger-row">
+            <div class="tr-main">
+              <p class="tr-name">Xoá tài khoản vĩnh viễn</p>
+              <p class="tr-desc">Không khôi phục được. Đánh giá bạn đã viết cho người khác vẫn giữ lại nhưng ẩn tên, vì xoá đi sẽ làm sai lệch uy tín của họ.</p>
+            </div>
+            <button type="button" class="cta danger small">Xoá tài khoản</button>
+          </div>
+        </section>
+
+        <div class="save-bar bevel">
+          <p class="save-note" id="saveNote">Có thay đổi chưa lưu.</p>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <span class="saved-flash" id="savedFlash" hidden>Đã lưu</span>
+            <button type="button" class="cta ghost small">Hoàn tác</button>
+            <button type="button" class="cta" id="saveBtn">Lưu thay đổi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ---- menu bên trái: tô sáng mục đang xem ---- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.side-nav a'));
+  var sections = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        var i = sections.indexOf(en.target);
+        links.forEach(function(a, k){ a.classList.toggle('on', k === i); });
+      });
+    }, {rootMargin: '-20% 0px -70% 0px'});
+    sections.forEach(function(sec){ if(sec) io.observe(sec); });
+  }
+
+  /* ---- nút gạt ---- */
+  document.querySelectorAll('.switch').forEach(function(sw){
+    sw.addEventListener('click', function(){
+      sw.setAttribute('aria-checked',
+        sw.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+      dirty();
+    });
+  });
+
+  /* ---- trạng thái tìm nhóm ---- */
+  var HINTS = {
+    LOOKING: 'Nhận gợi ý bình thường và hiện trong trang Tìm đồng đội.',
+    BUSY: 'Chỉ nhận gợi ý khớp rất cao. Người khác thấy nhãn "Đang bận" trên hồ sơ bạn.',
+    CLOSED: 'Ẩn khỏi gợi ý lẫn tìm kiếm. Không ai mời được bạn cho tới khi bật lại.'
+  };
+  var availHint = document.getElementById('availHint');
+  document.querySelectorAll('[data-avail]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('[data-avail]').forEach(function(b){
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      availHint.textContent = HINTS[btn.dataset.avail];
+      dirty();
+    });
+  });
+
+  /* ---- kỹ năng: dựng ô mức độ, bấm để chỉnh ---- */
+  function buildPips(box){
+    var level = parseInt(box.dataset.level, 10);
+    box.innerHTML = '';
+    for(var i = 1; i <= 5; i++){
+      (function(n){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pip-btn' + (n <= level ? ' on' : '');
+        b.setAttribute('aria-label', 'Đặt mức ' + n + '/5');
+        b.addEventListener('click', function(){
+          box.dataset.level = String(n);
+          buildPips(box);
+          dirty();
+        });
+        box.appendChild(b);
+      })(i);
+    }
+  }
+  document.querySelectorAll('.pips').forEach(buildPips);
+
+  var rows = document.getElementById('skillRows');
+  rows.addEventListener('click', function(e){
+    var del = e.target.closest('.skill-del');
+    if(!del) return;
+    del.closest('.skill-row').remove();
+    dirty();
+  });
+
+  function addSkill(){
+    var input = document.getElementById('newSkill');
+    var name = input.value.trim();
+    if(!name) return;
+    var row = document.createElement('div');
+    row.className = 'skill-row';
+    row.innerHTML = '<span class="skill-name"></span>' +
+      '<div class="pips" data-level="1"></div>' +
+      '<button type="button" class="skill-del">Bỏ</button>';
+    row.querySelector('.skill-name').textContent = name;
+    rows.appendChild(row);
+    buildPips(row.querySelector('.pips'));
+    input.value = '';
+    dirty();
+  }
+  document.getElementById('addSkill').addEventListener('click', addSkill);
+  document.getElementById('newSkill').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); addSkill(); }
+  });
+
+  /* ---- theo dõi thay đổi chưa lưu ---- */
+  var saveNote = document.getElementById('saveNote');
+  var savedFlash = document.getElementById('savedFlash');
+  var isDirty = false;
+
+  function dirty(){
+    isDirty = true;
+    saveNote.textContent = 'Có thay đổi chưa lưu.';
+    savedFlash.hidden = true;
+  }
+  document.querySelectorAll('input, textarea, select').forEach(function(el){
+    el.addEventListener('input', dirty);
+    el.addEventListener('change', dirty);
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', function(){
+    isDirty = false;
+    saveNote.textContent = 'Mọi thay đổi đã được lưu.';
+    savedFlash.hidden = false;
+  });
+
+  /* cảnh báo khi rời trang mà chưa lưu */
+  window.addEventListener('beforeunload', function(e){
+    if(isDirty){ e.preventDefault(); e.returnValue = ''; }
+  });
+})();
+</script>

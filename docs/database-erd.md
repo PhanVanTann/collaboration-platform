@@ -1,6 +1,6 @@
 # Sơ đồ quan hệ dữ liệu (ERD)
 
-Sơ đồ Mermaid dưới đây phản ánh đúng 20 bảng / 29 khóa ngoại đã chốt trong [`database-schema.md`](./database-schema.md) — xem file đó để đọc mô tả chi tiết từng trường. GitHub/GitLab tự render được khối ```mermaid``` này thành hình khi xem file trên web.
+Sơ đồ Mermaid dưới đây phản ánh đúng 23 bảng / 37 khóa ngoại đã chốt trong [`database-schema.md`](./database-schema.md) — xem file đó để đọc mô tả chi tiết từng trường. GitHub/GitLab tự render được khối ```mermaid``` này thành hình khi xem file trên web.
 
 Ký hiệu cardinality (crow's foot, chuẩn ERD):
 - `||` một và chỉ một (bắt buộc)
@@ -39,6 +39,17 @@ erDiagram
     Conversation ||--o{ Message : ""
     User ||--o{ Message : sends
 
+    ProjectRole ||--o{ RoleSkill : ""
+    Skill ||--o{ RoleSkill : ""
+
+    Project ||--o{ MatchSuggestion : ""
+    ProjectRole ||--o{ MatchSuggestion : ""
+    User ||--o{ MatchSuggestion : "được gợi ý"
+
+    User ||--o{ Notification : nhận
+    User |o--o{ Notification : "gây ra (actor)"
+    Project |o--o{ Notification : ""
+
     Project ||--o{ Review : ""
     User ||--o{ Review : reviews
     User ||--o{ Review : "is reviewed"
@@ -58,6 +69,9 @@ erDiagram
         string bio
         uuid schoolId FK
         uuid majorId FK
+        string availability "LOOKING | BUSY | CLOSED"
+        int weeklyHours
+        boolean matchOptIn
         datetime createdAt
         datetime updatedAt
     }
@@ -80,6 +94,7 @@ erDiagram
     UserSkill {
         uuid userId PK, FK
         uuid skillId PK, FK
+        int level "1-5 mức thành thạo"
     }
 
     Role {
@@ -176,6 +191,41 @@ erDiagram
         uuid conversationId FK
         uuid senderId FK
         string content
+        datetime createdAt
+    }
+
+    RoleSkill {
+        uuid roleId PK, FK
+        uuid skillId PK, FK
+        int minLevel
+        boolean required "false = biết thì tốt"
+    }
+
+    MatchSuggestion {
+        uuid id PK
+        uuid projectId FK
+        uuid roleId FK
+        uuid userId FK
+        float score "0-100"
+        json reasons "lý do hiển thị"
+        json breakdown "điểm từng thành phần"
+        string userState "PENDING | ACCEPTED | DECLINED"
+        string ownerState "PENDING | ACCEPTED | DECLINED"
+        string status "OPEN | MATCHED | DECLINED | EXPIRED | STALE"
+        datetime expiresAt
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    Notification {
+        uuid id PK
+        uuid userId FK "người nhận"
+        string type "JOIN_REQUEST_* | MATCH_* | MESSAGE_* ..."
+        uuid actorId FK "null nếu hệ thống sinh"
+        uuid projectId FK
+        json payload "dữ liệu dựng câu + link"
+        string groupKey "gộp nhiều sự kiện cùng loại"
+        datetime readAt "null = chưa đọc"
         datetime createdAt
     }
 

@@ -6,7 +6,7 @@ Mục đích: chốt hình ảnh và luồng màn hình trước khi dựng code
 
 ## Danh sách trang
 
-11 trang, phủ hết phạm vi v1.
+18 trang, phủ hết phạm vi v1 và các tính năng mở rộng đã chốt.
 
 | File | Trang | Nội dung chính |
 |---|---|---|
@@ -22,6 +22,11 @@ Mục đích: chốt hình ảnh và luồng màn hình trước khi dựng code
 | `people.html` | Tìm đồng đội | Duyệt và lọc thành viên theo kỹ năng, trường, ngành, trạng thái |
 | `profile.html` | Phiếu nhân vật | Hồ sơ cá nhân kiểu phiếu RPG: chỉ số, kỹ năng, huy hiệu, đánh giá |
 | `review.html` | Đánh giá đồng đội | Chấm sao, chọn điểm nổi bật, viết nhận xét sau khi dự án xong |
+| `profile-public.html` | Hồ sơ người khác | Mối liên kết chung, kỹ năng khớp, mời vào dự án |
+| `match.html` | Ghép đội tự động | Điểm khớp, lý do ghép, hai bên cùng đồng ý thì vào nhóm ngay |
+| `notifications.html` | Thông báo | Gộp theo ngày, tách riêng việc cần xử lý, nút hành động trong dòng |
+| `settings.html` | Cài đặt tài khoản | Hồ sơ, kỹ năng, ghép đội, thông báo, bảo mật, vùng nguy hiểm |
+| `plans.html` | Gói thành viên | Miễn phí / VIP / CLB-Khoa, bảng so sánh, nguyên tắc minh bạch |
 
 ### Luồng chính nối các trang
 
@@ -35,7 +40,16 @@ auth → home → quest-board → project-detail → apply
                                              review → profile
 ```
 
-Nhánh phụ: `post-project` (tạo dự án mới), `people` → `profile` (tìm người rồi mời vào dự án).
+Luồng ghép đội tự động (song song, không thay thế luồng trên):
+
+```
+match ──(cả hai đồng ý)──> workspace → review
+```
+
+Nhánh phụ: `post-project` (tạo dự án mới), `people` → `profile-public` (tìm người rồi mời vào dự án),
+`notifications` (vào thẳng việc cần xử lý), `settings` / `plans` (tài khoản).
+
+Thuật toán tính điểm ghép đội viết riêng ở [`../matchmaking.md`](../matchmaking.md).
 
 ## File phụ trợ (không phải trang sản phẩm)
 
