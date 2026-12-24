@@ -10,7 +10,7 @@ Tài liệu này mô tả *hệ thống phải làm được gì* và *vì sao*.
 |---|---|
 | [`database-schema.md`](./database-schema.md) | Đặc tả 23 bảng dữ liệu, từng trường và ràng buộc |
 | [`database-erd.md`](./database-erd.md) | Sơ đồ quan hệ dữ liệu |
-| [`diagrams/`](./diagrams/) | 24 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
+| [`diagrams/`](./diagrams/) | 27 sơ đồ chia theo loại: use case, tuần tự, luồng dữ liệu, trạng thái, hoạt động, kiến trúc, lớp |
 | [`matchmaking.md`](./matchmaking.md) | Thuật toán tính điểm ghép đội |
 | [`mockups/`](./mockups/) | 18 bản mẫu giao diện + quy ước thiết kế |
 
@@ -341,9 +341,9 @@ Nên v1 làm **gợi ý liên tục**: hệ thống tính sẵn theo định k�
 | Mã | Yêu cầu |
 |---|---|
 | NFR-SEC-01 | Mật khẩu băm bằng thuật toán chuyên dụng (bcrypt/argon2), không bao giờ lưu dạng thô |
-| NFR-SEC-02 | Mọi kết nối qua HTTPS |
+| NFR-SEC-02 | Mọi kết nối qua HTTPS; TLS kết thúc ở Nginx, HTTP cổng 80 chuyển hướng 301 sang HTTPS |
 | NFR-SEC-03 | Kiểm tra quyền ở **phía máy chủ** cho mọi thao tác, không tin dữ liệu từ trình duyệt |
-| NFR-SEC-04 | Giới hạn tần suất với đăng nhập, gửi yêu cầu tham gia, gửi tin nhắn |
+| NFR-SEC-04 | Giới hạn tần suất với đăng nhập, gửi yêu cầu tham gia, gửi tin nhắn — chặn ở Nginx trước, tầng ứng dụng chặn lần hai |
 | NFR-SEC-05 | Chống XSS: thoát ký tự cho mọi nội dung người dùng nhập (mô tả, tin nhắn, nhận xét) |
 | NFR-SEC-06 | Nội dung riêng tư (chat nhóm, nhắn riêng) chỉ người trong hội thoại đọc được |
 | NFR-SEC-07 | Không lộ email người dùng cho người khác qua giao diện hay API |
@@ -375,6 +375,8 @@ Nên v1 làm **gợi ý liên tục**: hệ thống tính sẵn theo định k�
 | NFR-OPS-02 | Ghi log lỗi phía máy chủ kèm ngữ cảnh đủ để tìm nguyên nhân |
 | NFR-OPS-03 | Biến môi trường và khoá bí mật không nằm trong mã nguồn |
 | NFR-OPS-04 | Chạy được bằng Docker để môi trường phát triển giống môi trường thật |
+| NFR-OPS-05 | Chỉ container Nginx phơi cổng ra Internet; postgres, redis, worker không lộ cổng |
+| NFR-OPS-06 | Chứng chỉ TLS tự gia hạn, không cần nạp lại ứng dụng |
 
 ---
 
@@ -390,7 +392,8 @@ Nên v1 làm **gợi ý liên tục**: hệ thống tính sẵn theo định k�
 | Thời gian thực | Socket.IO + Redis | Redis pub/sub để chạy nhiều tiến trình mà không đổi mã |
 | Hàng đợi công việc | BullMQ + Redis | Tính điểm ghép đội, gửi email chạy nền |
 | Lưu trữ tệp | S3-compatible (Cloudflare R2) | Rẻ, không khoá vào một nhà cung cấp |
-| Triển khai | Docker | Môi trường đồng nhất |
+| Cổng vào | Nginx | Kết thúc TLS, định tuyến `/` · `/api` · `/socket.io` về một tên miền nên không phát sinh CORS; giới hạn tần suất ngay ở biên |
+| Triển khai | Docker Compose | Môi trường đồng nhất; chỉ Nginx mở cổng ra ngoài, các container khác chỉ nói chuyện trong mạng nội bộ |
 
 ### 7.2. Phân chia module
 

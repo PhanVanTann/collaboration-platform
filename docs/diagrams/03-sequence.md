@@ -1,6 +1,6 @@
 # 3. Sơ đồ tuần tự (sequence)
 
-## 2.1. Xin tham gia và được duyệt
+## 3.1. Xin tham gia và được duyệt
 
 ```mermaid
 sequenceDiagram
@@ -66,7 +66,7 @@ sequenceDiagram
 
 **Vì sao cần transaction:** năm thao tác ghi phải cùng thành công hoặc cùng thất bại. Nếu tạo thành viên xong mà lỗi ở bước tăng `slotsFilled`, vị trí sẽ nhận thừa người.
 
-## 2.2. Ghép đội tự động
+## 3.2. Ghép đội tự động
 
 ```mermaid
 sequenceDiagram
@@ -119,7 +119,7 @@ sequenceDiagram
 
 **Điểm đáng chú ý:** bước cuối phải đánh dấu `STALE` cho các gợi ý còn treo của cùng vị trí. Nếu không, người khác bấm đồng ý sau sẽ nhận được thông báo thành công rồi mới phát hiện hết chỗ.
 
-## 2.3. Nhắn tin thời gian thực
+## 3.3. Nhắn tin thời gian thực
 
 ```mermaid
 sequenceDiagram
@@ -162,7 +162,7 @@ sequenceDiagram
 
 **Vì sao cần Redis Pub/Sub:** khi chạy nhiều tiến trình máy chủ, người gửi và người nhận có thể đang kết nối vào hai tiến trình khác nhau. Redis đóng vai trò cầu nối để tin nhắn tới được mọi tiến trình.
 
-## 2.4. Đánh giá hai chiều
+## 3.4. Đánh giá hai chiều
 
 ```mermaid
 sequenceDiagram

@@ -1,6 +1,6 @@
 # 2. Use case — quan hệ include/extend và đặc tả chi tiết
 
-## 1.4. Chi tiết — Gửi yêu cầu tham gia
+## 2.1. Chi tiết — Gửi yêu cầu tham gia
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ Hai use case mở rộng là **tuỳ chọn** — người dùng gửi thẳng y
 
 ---
 
-## 1.5. Chi tiết — Duyệt và từ chối yêu cầu
+## 2.2. Chi tiết — Duyệt và từ chối yêu cầu
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ flowchart LR
 
 ---
 
-## 1.6. Chi tiết — Thêm thành viên vào nhóm (use case dùng chung)
+## 2.3. Chi tiết — Thêm thành viên vào nhóm (use case dùng chung)
 
 ```mermaid
 flowchart LR
@@ -87,7 +87,7 @@ flowchart LR
 
 ---
 
-## 1.7. Chi tiết — Ghép đội tự động
+## 2.4. Chi tiết — Ghép đội tự động
 
 ```mermaid
 flowchart LR
@@ -128,7 +128,7 @@ flowchart LR
 
 ---
 
-## 1.8. Chi tiết — Trao đổi
+## 2.5. Chi tiết — Trao đổi
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ flowchart LR
 
 ---
 
-## 1.9. Chi tiết — Đánh giá sau hợp tác
+## 2.6. Chi tiết — Đánh giá sau hợp tác
 
 ```mermaid
 flowchart LR
@@ -193,7 +193,7 @@ Chuỗi `g4 → g5 → g6` là cơ chế **mở khoá hai chiều**: chỉ khi c
 
 ---
 
-## 1.10. Đặc tả chi tiết use case trọng tâm
+## 2.7. Đặc tả chi tiết use case trọng tâm
 
 #### UC-D1 — Gửi yêu cầu tham gia
 

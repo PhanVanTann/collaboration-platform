@@ -1,6 +1,6 @@
 # Bộ sơ đồ hệ thống
 
-24 sơ đồ chia theo loại, mỗi file một loại cho dễ đọc và dễ in. Tất cả viết bằng Mermaid — GitHub, GitLab và VS Code (có tiện ích Mermaid) đều tự render thành hình.
+27 sơ đồ chia theo loại, mỗi file một loại cho dễ đọc và dễ in. Tất cả viết bằng Mermaid — GitHub, GitLab và VS Code (có tiện ích Mermaid) đều tự render thành hình.
 
 ## Danh sách
 
@@ -12,7 +12,7 @@
 | [04-data-flow.md](./04-data-flow.md) | 2 | Dữ liệu đi từ đâu tới đâu, lưu ở kho nào |
 | [05-state.md](./05-state.md) | 4 | Một bản ghi đi qua những trạng thái nào |
 | [06-activity.md](./06-activity.md) | 2 | Quy trình nghiệp vụ rẽ nhánh ra sao |
-| [07-architecture.md](./07-architecture.md) | 2 | Hệ thống gồm những khối nào, chạy ở đâu |
+| [07-architecture.md](./07-architecture.md) | 5 | Hệ thống gồm những khối nào, chạy ở đâu, **và mở rộng quy mô theo lộ trình nào** |
 | [08-class.md](./08-class.md) | 1 | Các thực thể chính, thuộc tính và quan hệ |
 | [09-user-journey.md](./09-user-journey.md) | 1 | Người dùng trải qua cảm xúc gì ở mỗi bước |
 
@@ -25,6 +25,9 @@ Sơ đồ quan hệ dữ liệu chi tiết (ERD) nằm riêng ở [`../database-
 
 **Nếu chuẩn bị viết code:**
 [07 Kiến trúc](./07-architecture.md) → [08 Lớp](./08-class.md) → [05 Trạng thái](./05-state.md) → [03 Tuần tự](./03-sequence.md)
+
+**Nếu lo chuyện mở rộng quy mô:**
+[mục 7.3 Lộ trình mở rộng](./07-architecture.md#73-lộ-trình-mở-rộng-quy-mô) — bốn chặng, dấu hiệu chuyển chặng, và bảng tổng kết việc nào đã sẵn sàng việc nào còn thiếu
 
 **Nếu cần hiểu một nghiệp vụ cụ thể:**
 [02 Use case chi tiết](./02-use-case-detail.md) → [06 Hoạt động](./06-activity.md) → [03 Tuần tự](./03-sequence.md)

@@ -1,6 +1,6 @@
 # 6. Sơ đồ hoạt động (activity)
 
-## 5.1. Từ tìm dự án tới vào nhóm
+## 6.1. Từ tìm dự án tới vào nhóm
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ flowchart TD
     DanhGia --> End([Kết thúc])
 ```
 
-## 5.2. Chủ dự án xử lý yêu cầu
+## 6.2. Chủ dự án xử lý yêu cầu
 
 ```mermaid
 flowchart TD

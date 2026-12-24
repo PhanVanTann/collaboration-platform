@@ -1,6 +1,6 @@
 # 5. Sơ đồ trạng thái (state machine)
 
-## 4.1. Vòng đời dự án
+## 5.1. Vòng đời dự án
 
 ```mermaid
 stateDiagram-v2
@@ -31,7 +31,7 @@ stateDiagram-v2
     end note
 ```
 
-## 4.2. Yêu cầu tham gia
+## 5.2. Yêu cầu tham gia
 
 ```mermaid
 stateDiagram-v2
@@ -60,7 +60,7 @@ stateDiagram-v2
     end note
 ```
 
-## 4.3. Gợi ý ghép đội
+## 5.3. Gợi ý ghép đội
 
 ```mermaid
 stateDiagram-v2
@@ -95,7 +95,7 @@ stateDiagram-v2
     end note
 ```
 
-## 4.4. Đánh giá
+## 5.4. Đánh giá
 
 ```mermaid
 stateDiagram-v2

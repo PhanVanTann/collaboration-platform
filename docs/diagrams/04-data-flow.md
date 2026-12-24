@@ -1,6 +1,6 @@
 # 4. Sơ đồ luồng dữ liệu (DFD)
 
-## 3.1. Mức 0 — Sơ đồ ngữ cảnh
+## 4.1. Mức 0 — Sơ đồ ngữ cảnh
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ flowchart LR
     HT -->|"báo cáo vi phạm,<br/>thống kê"| QuanTri
 ```
 
-## 3.2. Mức 1 — Phân rã các tiến trình chính
+## 4.2. Mức 1 — Phân rã các tiến trình chính
 
 ```mermaid
 flowchart TB
