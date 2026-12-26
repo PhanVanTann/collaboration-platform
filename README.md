@@ -2,7 +2,7 @@
 
 Nền tảng kết nối người cùng làm dự án — đăng dự án cần người, duyệt bảng nhiệm vụ để xin tham gia, hoặc để hệ thống tự ghép đội dựa trên kỹ năng và mối liên kết chung.
 
-> **Trạng thái:** đang ở giai đoạn thiết kế. Repo hiện chứa tài liệu đặc tả và bản mẫu giao diện; chưa có mã ứng dụng.
+> **Trạng thái:** khung dự án đã dựng xong, đang hiện thực các module nghiệp vụ.
 
 ## Nền tảng này giải quyết gì
 
@@ -61,10 +61,70 @@ Nginx · Next.js · NestJS · PostgreSQL + Prisma · Redis (Socket.IO + BullMQ) 
 
 Kiến trúc một khối mã chia module rõ ràng, thiết kế để tách thành dịch vụ riêng khi cần — chi tiết ở [mục 7 của đặc tả](docs/specification.md#7-kiến-trúc-hệ-thống).
 
+## Chạy thử
+
+Cần sẵn **Node 22+** và **Docker**.
+
+```bash
+# 1. Tạo file cấu hình từ mẫu rồi điền giá trị thật
+cp .env.example .env
+
+# Sinh khoá JWT — bắt buộc, ứng dụng sẽ không khởi động nếu khoá quá ngắn
+openssl rand -base64 48   # dán vào JWT_SECRET
+openssl rand -base64 48   # dán vào JWT_REFRESH_SECRET
+
+# 2. Cài dependency cho cả monorepo
+npm install
+
+# 3. Bật PostgreSQL và Redis
+npm run infra:up
+
+# 4. Tạo 23 bảng và nạp danh mục ban đầu
+npm run db:migrate
+npm run db:seed
+
+# 5. Chạy API và giao diện
+npm run dev:api    # http://localhost:4000/api/v1/health
+npm run dev:web    # http://localhost:3000
+```
+
+Chạy toàn bộ bằng Docker (có cả Nginx):
+
+```bash
+npm run docker:up      # mở http://localhost
+npm run docker:logs
+npm run docker:down
+```
+
+> Khi chạy `npm run dev` ngoài Docker, nhớ đổi trong `.env`:
+> `DATABASE_URL` và `REDIS_URL` dùng `localhost` thay vì tên service `postgres`/`redis`.
+
+## Cấu trúc mã nguồn
+
+```
+apps/
+├── api/                    NestJS — máy chủ API và worker
+│   ├── prisma/
+│   │   ├── schema.prisma   23 bảng
+│   │   └── seed.ts         danh mục ban đầu
+│   └── src/
+│       ├── config/         kiểm tra biến môi trường lúc khởi động
+│       ├── prisma/         kết nối CSDL qua driver adapter
+│       ├── redis/          kết nối Redis dùng chung
+│       ├── health/         endpoint kiểm tra thật Postgres + Redis
+│       ├── main.ts         khởi động API
+│       └── worker.ts       ba hàng đợi chạy nền
+└── web/                    Next.js — giao diện người dùng
+infra/nginx/                reverse proxy, định tuyến và giới hạn tần suất
+docker-compose.yml          6 container, chỉ nginx mở cổng ra ngoài
+```
+
 ## Bước tiếp theo
 
-- [ ] Khởi tạo khung Next.js + NestJS + Prisma
-- [ ] Dựng `schema.prisma` từ đặc tả cơ sở dữ liệu, chạy migration đầu tiên
+- [x] Khởi tạo khung Next.js + NestJS + Prisma
+- [x] Dựng `schema.prisma` từ đặc tả cơ sở dữ liệu
+- [ ] Chạy migration đầu tiên
 - [ ] Hiện thực module `auth` và `users`
 - [ ] Hiện thực module `projects` và `join-requests`
+- [ ] Hiện thực module `matching` theo [thuật toán đã chốt](docs/matchmaking.md)
 - [ ] Nối giao diện thật theo bản mẫu

@@ -1,0 +1,30 @@
+{
+  "name": "bang-ghep-doi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nền tảng kết nối người cùng làm dự án",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:api": "npm run dev --workspace=@bgd/api",
+    "dev:web": "npm run dev --workspace=@bgd/web",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate --workspace=@bgd/api",
+    "db:migrate": "npm run db:migrate --workspace=@bgd/api",
+    "db:seed": "npm run db:seed --workspace=@bgd/api",
+    "db:studio": "npm run db:studio --workspace=@bgd/api",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "infra:up": "docker compose up -d postgres redis",
+    "infra:down": "docker compose stop postgres redis"
+  }
+}
